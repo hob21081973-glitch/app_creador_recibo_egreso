@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Finanzas FDPO - Control de Caja y Bancos</title>
+    <title>Generador de Recibo de Egreso - FDPO</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -12,28 +12,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- jsPDF & AutoTable para exportación a PDF -->
+    <!-- jsPDF para exportar PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
                     colors: {
                         brand: {
-                            50: '#f0f9ff',
-                            100: '#e0f2fe',
-                            200: '#bae6fd',
-                            300: '#7dd3fc',
-                            400: '#38bdf8',
-                            500: '#0ea5e9',
-                            600: '#0284c7',
-                            700: '#0369a1',
-                            800: '#075985',
-                            900: '#0c4a6e',
+                            50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd',
+                            500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1',
+                            800: '#075985', 900: '#0c4a6e'
                         }
                     }
                 }
@@ -41,593 +31,198 @@
         };
     </script>
     <style>
-        .force-uppercase {
-            text-transform: uppercase;
-        }
-        .tab-nav-wrap {
-            position: relative;
-        }
-        .tab-indicator {
-            position: absolute;
-            bottom: 2px;
-            left: 0;
-            height: 3px;
-            width: 0;
-            border-radius: 9999px;
-            background: #0284c7;
-            transform: translateX(0);
-            transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), width 280ms cubic-bezier(0.22, 1, 0.36, 1);
-            pointer-events: none;
-        }
-        .tab-panel {
-            opacity: 1;
-            transform: translateY(0);
-            transition: opacity 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .tab-panel.is-entering {
-            opacity: 0;
-            transform: translateY(8px);
-        }
-        nav[aria-label="Pestañas principales"]::-webkit-scrollbar {
-            height: 5px;
-        }
-        nav[aria-label="Pestañas principales"]::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
+        .force-uppercase { text-transform: uppercase; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
-    <!-- Cabecera Principal Compacta -->
-    <header class="bg-gradient-to-r from-slate-900 via-brand-900 to-slate-900 text-white shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-                    <img id="header-logo" src="" alt="Logo FDPO" class="w-11 h-11 rounded-xl bg-white p-1 object-contain shadow-inner shrink-0 hidden">
-                    <div id="header-logo-fallback" class="w-11 h-11 rounded-xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-300 shadow-inner shrink-0">
-                        <i class="ph-duotone ph-wallet text-2xl"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-2xl font-extrabold tracking-tight text-white">Finanzas FDPO</h1>
-                        <p class="text-xs text-brand-200 font-medium">Control de Ingresos y Egresos • Caja Chica y Bancos</p>
-                    </div>
+    <header class="bg-gradient-to-r from-slate-900 via-brand-900 to-slate-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <img id="rec-solo-header-logo" src="" alt="Logo FDPO" class="w-10 h-10 rounded-xl bg-white p-1 object-contain hidden">
+                <div id="rec-solo-header-fallback" class="w-10 h-10 rounded-xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-300">
+                    <i class="ph-duotone ph-receipt text-2xl"></i>
                 </div>
-                <!-- Controles Discretos de Respaldo JSON -->
-                <div class="flex items-center gap-2 self-start sm:self-auto">
-                    <button type="button" onclick="exportBackupJSON()" title="Descargar respaldo de datos en JSON" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 transition-colors">
-                        <i class="ph ph-download-simple text-sm"></i>
-                        <span>Respaldo</span>
-                    </button>
-                    <label title="Restaurar respaldo desde archivo JSON" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 transition-colors cursor-pointer">
-                        <i class="ph ph-upload-simple text-sm"></i>
-                        <span>Restaurar</span>
-                        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)">
-                    </label>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight">Generador de Recibo de Egreso</h1>
+                    <p class="text-xs text-brand-200 font-medium">FUNDACION DON PECO ORTEGA • Módulo Independiente</p>
                 </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="recSoloExportJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/10 transition-colors">
+                    <i class="ph ph-download-simple text-sm"></i>
+                    <span>Respaldo Recibos</span>
+                </button>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/10 transition-colors cursor-pointer">
+                    <i class="ph ph-upload-simple text-sm"></i>
+                    <span>Restaurar</span>
+                    <input type="file" accept=".json,application/json" class="hidden" onchange="recSoloImportJSON(event)">
+                </label>
             </div>
         </div>
     </header>
 
-    <!-- Navegación por 7 Pestañas -->
-    <div class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <nav class="tab-nav-wrap flex space-x-2 sm:space-x-3 overflow-x-auto py-2.5" role="tablist" aria-label="Pestañas principales">
-                <button type="button" id="tab-btn-dashboard" role="tab" aria-selected="true" aria-controls="panel-dashboard" onclick="switchTab('dashboard')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap bg-brand-600 text-white shadow-sm">
-                    <i class="ph-bold ph-squares-four text-lg"></i>
-                    <span>1. Dashboard</span>
-                </button>
-                <button type="button" id="tab-btn-nuevo" role="tab" aria-selected="false" aria-controls="panel-nuevo" onclick="switchTab('nuevo')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-plus-circle text-lg"></i>
-                    <span>2. Nuevo Movimiento</span>
-                </button>
-                <button type="button" id="tab-btn-historial" role="tab" aria-selected="false" aria-controls="panel-historial" onclick="switchTab('historial')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-list-dashes text-lg"></i>
-                    <span>3. Historial de Movimientos</span>
-                    <span id="badge-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
-                </button>
-                <button type="button" id="tab-btn-resumen" role="tab" aria-selected="false" aria-controls="panel-resumen" onclick="switchTab('resumen')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-chart-bar text-lg"></i>
-                    <span>4. Resúmenes Mensuales</span>
-                </button>
-                <button type="button" id="tab-btn-bienes" role="tab" aria-selected="false" aria-controls="panel-bienes" onclick="switchTab('bienes')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-desktop-tower text-lg"></i>
-                    <span>5. Inventario y Bienes</span>
-                    <span id="badge-assets-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
-                </button>
-                <button type="button" id="tab-btn-materiales" role="tab" aria-selected="false" aria-controls="panel-materiales" onclick="switchTab('materiales')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-bricks text-lg"></i>
-                    <span>6. Ingresos de Material</span>
-                    <span id="badge-materials-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
-                </button>
-                <button type="button" id="tab-btn-recibos" role="tab" aria-selected="false" aria-controls="panel-recibos" onclick="switchTab('recibos')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-receipt text-lg"></i>
-                    <span>7. Recibos de Egreso</span>
-                    <span id="badge-receipts-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
-                </button>
-                <span class="tab-indicator" aria-hidden="true"></span>
-            </nav>
-        </div>
-    </div>
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Formulario -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div>
+                        <h2 id="rec-solo-form-title" class="text-base font-bold text-slate-900">Crear Recibo de Egreso</h2>
+                        <p class="text-[11px] text-slate-500">Se guarda solo en este módulo (no modifica Finanzas FDPO).</p>
+                    </div>
+                    <span id="rec-solo-edit-badge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">EDITANDO</span>
+                </div>
+                <form id="rec-solo-form" class="p-5 space-y-4" novalidate>
+                    <input type="hidden" id="rec-solo-edit-id" value="">
 
-    <!-- Contenido Principal -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <!-- PESTAÑA 1: DASHBOARD -->
-        <section id="panel-dashboard" role="tabpanel" aria-labelledby="tab-btn-dashboard" class="tab-panel space-y-6">
-            <div class="bg-gradient-to-br from-slate-900 via-brand-900 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg border border-brand-800/50 space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
-                            <i class="ph-duotone ph-chart-pie-slice text-brand-300 text-2xl"></i>
-                            <span>Resumen Ejecutivo de Saldos</span>
-                        </h2>
-                        <p class="text-xs text-brand-200 mt-0.5">Efectivo libre (Caja/Banco) y disponibilidad independiente por fondo asignado.</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="switchTab('nuevo')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-brand-500 hover:bg-brand-400 text-white shadow-sm transition-colors">
-                            <i class="ph-bold ph-plus-circle text-base"></i>
-                            <span>Registrar Nuevo Movimiento</span>
-                        </button>
-                        <button type="button" onclick="switchTab('recibos')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors">
-                            <i class="ph-bold ph-receipt text-sm text-emerald-300"></i>
-                            <span>Crear Recibo de Egreso</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-3.5 flex items-center justify-between">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-200 block">Caja Chica (Libre)</span>
-                            <span id="card-saldo-caja" class="text-lg sm:text-xl font-extrabold text-white tracking-tight block mt-0.5">L. 0.00</span>
+                            <label for="rec-solo-fecha" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha *</label>
+                            <input type="date" id="rec-solo-fecha" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800">
                         </div>
-                        <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
-                            <i class="ph-duotone ph-coins text-lg"></i>
-                        </div>
-                    </div>
-                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-3.5 flex items-center justify-between">
                         <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200 block">Bancos (Libre)</span>
-                            <span id="card-saldo-banco" class="text-lg sm:text-xl font-extrabold text-white tracking-tight block mt-0.5">L. 0.00</span>
-                        </div>
-                        <div class="w-9 h-9 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
-                            <i class="ph-duotone ph-bank text-lg"></i>
+                            <label for="rec-solo-numero" class="block text-xs font-bold uppercase text-slate-700 mb-1">Número</label>
+                            <input type="text" id="rec-solo-numero" readonly value="RE001" class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-extrabold text-brand-800">
                         </div>
                     </div>
-                    <div class="bg-gradient-to-br from-emerald-500/30 to-teal-600/30 backdrop-blur-md border border-emerald-400/40 rounded-xl p-3.5 flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">Total Recibos Emitidos</span>
-                            <span id="dash-total-recibos" class="text-lg sm:text-xl font-extrabold text-white tracking-tight block mt-0.5">L. 0</span>
-                        </div>
-                        <div class="w-9 h-9 rounded-lg bg-emerald-500/30 border border-emerald-400/40 flex items-center justify-center text-emerald-200 shrink-0">
-                            <i class="ph-duotone ph-receipt text-lg"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Flujo del Mes Actual</h3>
-                            <p id="dash-current-month-label" class="text-xs font-semibold uppercase tracking-wider text-brand-600 mt-0.5">MES ACTUAL</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-                            <i class="ph-duotone ph-calendar-check text-xl"></i>
-                        </div>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between text-xs font-bold text-emerald-800">
-                        <span>INGRESOS DEL MES</span>
-                        <span id="dash-month-ingresos" class="text-sm font-extrabold">L. 0.00</span>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-100 flex items-center justify-between text-xs font-bold text-rose-800">
-                        <span>EGRESOS DEL MES</span>
-                        <span id="dash-month-egresos" class="text-sm font-extrabold">L. 0.00</span>
-                    </div>
-                </div>
-                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Últimos Movimientos Registrados</h3>
-                            <p class="text-xs text-slate-500">Vista rápida de las operaciones guardadas en este navegador.</p>
-                        </div>
-                        <button type="button" onclick="switchTab('historial')" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-800">
-                            <span>Ver todo el historial</span>
-                            <i class="ph-bold ph-arrow-right"></i>
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-100/70 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                                    <th class="py-2.5 px-4">Fecha</th>
-                                    <th class="py-2.5 px-4">Cuenta</th>
-                                    <th class="py-2.5 px-4">Observación</th>
-                                    <th class="py-2.5 px-4 text-right">Valor</th>
-                                </tr>
-                            </thead>
-                            <tbody id="dash-recent-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </section>
 
-        <!-- PESTAÑA 2: NUEVO MOVIMIENTO -->
-        <section id="panel-nuevo" role="tabpanel" aria-labelledby="tab-btn-nuevo" class="tab-panel hidden">
-            <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
-                    <i class="ph-duotone ph-note-pencil text-2xl text-brand-600"></i>
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">Registrar Nuevo Movimiento</h2>
-                        <p class="text-xs text-slate-500">Los textos se guardan automáticamente en MAYÚSCULAS.</p>
+                        <label for="rec-solo-monto" class="block text-xs font-bold uppercase text-slate-700 mb-1">Monto del Recibo (L.) *</label>
+                        <input type="text" id="rec-solo-monto" inputmode="numeric" placeholder="L. 0" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-right text-base font-extrabold text-slate-900">
                     </div>
-                </div>
-                <form id="movement-form" class="p-6 space-y-5" novalidate>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <div>
-                            <label for="input-fecha" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Fecha *</label>
-                            <input type="date" id="input-fecha" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800">
-                        </div>
-                        <div>
-                            <label for="input-movimiento" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Movimiento *</label>
-                            <select id="input-movimiento" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-white">
-                                <option value="INGRESO">INGRESO (+)</option>
-                                <option value="EGRESO">EGRESO (-)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <div>
-                            <label for="input-cuenta" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Cuenta / Vía *</label>
-                            <select id="input-cuenta" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-white">
-                                <option value="CAJA CHICA">CAJA CHICA</option>
-                                <option value="BANCO">BANCO</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="input-valor" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Valor L. *</label>
-                            <input type="text" id="input-valor" inputmode="decimal" placeholder="0.00" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-right text-base font-extrabold text-slate-900">
-                        </div>
-                    </div>
+
                     <div>
-                        <label for="input-observacion" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Observación / Detalle *</label>
-                        <textarea id="input-observacion" rows="3" required placeholder="DETALLE DEL MOVIMIENTO..." class="force-uppercase w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-800"></textarea>
+                        <label for="rec-solo-letras" class="block text-xs font-bold uppercase text-slate-700 mb-1">Valor en Letras</label>
+                        <textarea id="rec-solo-letras" rows="2" readonly class="force-uppercase w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700"></textarea>
                     </div>
-                    <div class="flex justify-end">
-                        <button type="submit" class="px-6 py-3 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">
-                            Guardar Movimiento
-                        </button>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="rec-solo-beneficiario" class="block text-xs font-bold uppercase text-slate-700 mb-1">Beneficiario *</label>
+                            <input type="text" id="rec-solo-beneficiario" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label for="rec-solo-dni-beneficiario" class="block text-xs font-bold uppercase text-slate-700 mb-1">DNI Beneficiario *</label>
+                            <input type="text" id="rec-solo-dni-beneficiario" maxlength="15" placeholder="0000-0000-00000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="rec-solo-concepto" class="block text-xs font-bold uppercase text-slate-700 mb-1">Por Concepto de *</label>
+                        <textarea id="rec-solo-concepto" rows="2" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="rec-solo-tesoreria" class="block text-xs font-bold uppercase text-slate-700 mb-1">Tesorería *</label>
+                            <input type="text" id="rec-solo-tesoreria" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label for="rec-solo-dni-tesoreria" class="block text-xs font-bold uppercase text-slate-700 mb-1">DNI Tesorería *</label>
+                            <input type="text" id="rec-solo-dni-tesoreria" maxlength="15" placeholder="0000-0000-00000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="rec-solo-toggle-opcionales" onchange="recSoloToggleOptionals()" class="w-4 h-4 rounded text-brand-600">
+                            <span class="text-xs font-bold uppercase text-slate-800">Datos Opcionales (Saldos)</span>
+                        </label>
+                        <div id="rec-solo-opcionales-box" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <input type="text" id="rec-solo-saldo-anterior" placeholder="Saldo anterior" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-bold">
+                            <input type="text" id="rec-solo-abono-actual" placeholder="Abono actual" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-bold">
+                            <input type="text" id="rec-solo-nuevo-saldo" placeholder="Nuevo saldo" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-extrabold bg-emerald-50">
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-brand-50/60 border border-brand-200 flex items-center justify-between gap-2">
+                        <span id="rec-solo-logo-status" class="text-xs font-semibold text-slate-700">Logo opcional para el PDF</span>
+                        <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 cursor-pointer">
+                            Subir Logo
+                            <input type="file" accept="image/*" class="hidden" onchange="recSoloHandleLogoUpload(event)">
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" id="rec-solo-btn-cancel" onclick="recSoloCancelEdit()" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
+                        <button type="submit" id="rec-solo-btn-submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">Guardar y Descargar PDF</button>
                     </div>
                 </form>
             </div>
-        </section>
 
-        <!-- PESTAÑA 3: HISTORIAL DE MOVIMIENTOS -->
-        <section id="panel-historial" role="tabpanel" aria-labelledby="tab-btn-historial" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <!-- Historial de Recibos -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">Historial de Movimientos</h2>
-                        <p class="text-xs text-slate-500">Ordenados de la fecha más reciente a la más antigua.</p>
+                        <h2 class="text-base font-bold text-slate-900">Historial de Recibos Emitidos</h2>
+                        <p class="text-xs text-slate-500">Haz clic en el número de recibo para volver a descargar su PDF.</p>
                     </div>
-                    <button type="button" onclick="exportMovementsPDF()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700">
-                        <i class="ph-bold ph-file-pdf text-base"></i>
-                        <span>Generar Reporte PDF</span>
-                    </button>
+                    <span id="rec-solo-total-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">L. 0</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                                <th class="py-3.5 px-4">Fecha</th>
-                                <th class="py-3.5 px-4">Tipo</th>
-                                <th class="py-3.5 px-4">Cuenta</th>
-                                <th class="py-3.5 px-4">Observación</th>
-                                <th class="py-3.5 px-4 text-right">Valor</th>
-                                <th class="py-3.5 px-4 text-center">Acción</th>
+                            <tr class="bg-slate-100/80 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-600">
+                                <th class="py-3 px-3.5">No.</th>
+                                <th class="py-3 px-3.5">Fecha</th>
+                                <th class="py-3 px-3.5">Beneficiario / Concepto</th>
+                                <th class="py-3 px-3.5 text-right">Monto</th>
+                                <th class="py-3 px-3.5 text-center">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        <tbody id="rec-solo-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
                     </table>
                 </div>
             </div>
-        </section>
-
-        <!-- PESTAÑA 4: RESÚMENES MENSUALES -->
-        <section id="panel-resumen" role="tabpanel" aria-labelledby="tab-btn-resumen" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">Resúmenes Mensuales</h2>
-                        <p class="text-xs text-slate-500">Consolidado mensual de ingresos y egresos registrados.</p>
-                    </div>
-                    <select id="summary-year" onchange="renderSummary()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800 bg-white"></select>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-800 text-white text-xs uppercase">
-                                <th class="py-3 px-4">Mes</th>
-                                <th class="py-3 px-4 text-right">Ingresos</th>
-                                <th class="py-3 px-4 text-right">Egresos</th>
-                                <th class="py-3 px-4 text-right">Balance Neto</th>
-                            </tr>
-                        </thead>
-                        <tbody id="summary-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- PESTAÑA 5: INVENTARIO Y BIENES -->
-        <section id="panel-bienes" role="tabpanel" aria-labelledby="tab-btn-bienes" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                <h2 class="text-lg font-bold text-slate-900">Inventario y Bienes</h2>
-                <p class="text-xs text-slate-500 mt-1">Módulo listo para registrar altas y bajas de patrimonio institucional.</p>
-            </div>
-        </section>
-
-        <!-- PESTAÑA 6: INGRESOS DE MATERIAL -->
-        <section id="panel-materiales" role="tabpanel" aria-labelledby="tab-btn-materiales" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                <h2 class="text-lg font-bold text-slate-900">Ingresos de Material</h2>
-                <p class="text-xs text-slate-500 mt-1">Módulo listo para registrar aportaciones en especie valorizadas.</p>
-            </div>
-        </section>
-
-        <!-- PESTAÑA 7: RECIBOS DE EGRESO -->
-        <section id="panel-recibos" role="tabpanel" aria-labelledby="tab-btn-recibos" class="tab-panel hidden space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                        <div>
-                            <h2 id="rec-form-title" class="text-base font-bold text-slate-900">Crear Recibo de Egreso</h2>
-                            <p class="text-[11px] text-slate-500">FUNDACION DON PECO ORTEGA • Mayúsculas automáticas</p>
-                        </div>
-                        <span id="rec-edit-badge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">EDITANDO</span>
-                    </div>
-                    <form id="receipt-form" class="p-5 space-y-4" novalidate>
-                        <input type="hidden" id="rec-edit-id" value="">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label for="rec-fecha" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha *</label>
-                                <input type="date" id="rec-fecha" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800">
-                            </div>
-                            <div>
-                                <label for="rec-numero" class="block text-xs font-bold uppercase text-slate-700 mb-1">Número</label>
-                                <input type="text" id="rec-numero" readonly value="RE001" class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-extrabold text-brand-800">
-                            </div>
-                        </div>
-                        <div>
-                            <label for="rec-monto" class="block text-xs font-bold uppercase text-slate-700 mb-1">Monto del Recibo *</label>
-                            <input type="text" id="rec-monto" inputmode="numeric" placeholder="L. 0" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-right text-base font-extrabold text-slate-900">
-                        </div>
-                        <div>
-                            <label for="rec-letras" class="block text-xs font-bold uppercase text-slate-700 mb-1">Valor en Letras</label>
-                            <textarea id="rec-letras" rows="2" readonly class="force-uppercase w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700"></textarea>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label for="rec-beneficiario" class="block text-xs font-bold uppercase text-slate-700 mb-1">Beneficiario *</label>
-                                <input type="text" id="rec-beneficiario" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
-                            </div>
-                            <div>
-                                <label for="rec-dni-beneficiario" class="block text-xs font-bold uppercase text-slate-700 mb-1">DNI Beneficiario *</label>
-                                <input type="text" id="rec-dni-beneficiario" maxlength="15" placeholder="0000-0000-00000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
-                            </div>
-                        </div>
-                        <div>
-                            <label for="rec-concepto" class="block text-xs font-bold uppercase text-slate-700 mb-1">Por Concepto de *</label>
-                            <textarea id="rec-concepto" rows="2" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"></textarea>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label for="rec-tesoreria" class="block text-xs font-bold uppercase text-slate-700 mb-1">Tesorería *</label>
-                                <input type="text" id="rec-tesoreria" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
-                            </div>
-                            <div>
-                                <label for="rec-dni-tesoreria" class="block text-xs font-bold uppercase text-slate-700 mb-1">DNI Tesorería *</label>
-                                <input type="text" id="rec-dni-tesoreria" maxlength="15" placeholder="0000-0000-00000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
-                            </div>
-                        </div>
-                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" id="rec-toggle-opcionales" onchange="toggleReceiptOptionals()" class="w-4 h-4 rounded text-brand-600">
-                                <span class="text-xs font-bold uppercase text-slate-800">Datos Opcionales (Saldos)</span>
-                            </label>
-                            <div id="rec-opcionales-box" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <input type="text" id="rec-saldo-anterior" placeholder="Saldo anterior" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-bold">
-                                <input type="text" id="rec-abono-actual" placeholder="Abono actual" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-bold">
-                                <input type="text" id="rec-nuevo-saldo" placeholder="Nuevo saldo" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-extrabold bg-emerald-50">
-                            </div>
-                        </div>
-                        <div class="p-3 rounded-xl bg-brand-50/60 border border-brand-200 flex items-center justify-between gap-2">
-                            <span id="rec-logo-status" class="text-xs font-semibold text-slate-700">Logo opcional para PDF</span>
-                            <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 cursor-pointer">
-                                Subir Logo
-                                <input type="file" id="rec-logo-input" accept="image/*" class="hidden" onchange="handleReceiptLogoUpload(event)">
-                            </label>
-                        </div>
-                        <div class="flex items-center justify-end gap-2">
-                            <button type="button" id="btn-cancel-rec-edit" onclick="cancelReceiptEdit()" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
-                            <button type="submit" id="btn-submit-rec-text" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-700">Guardar y Descargar PDF</button>
-                        </div>
-                    </form>
-                </div>
-                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-5 border-b border-slate-200 bg-slate-50/70">
-                        <h2 class="text-base font-bold text-slate-900">Historial de Recibos de Egreso</h2>
-                        <p class="text-xs text-slate-500">Haz clic en el número para descargar el PDF.</p>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-100/80 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-600">
-                                    <th class="py-3 px-3.5">No.</th>
-                                    <th class="py-3 px-3.5">Fecha</th>
-                                    <th class="py-3 px-3.5">Beneficiario / Concepto</th>
-                                    <th class="py-3 px-3.5 text-right">Monto</th>
-                                    <th class="py-3 px-3.5 text-center">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody id="receipts-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </section>
+        </div>
     </main>
 
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+    <div id="rec-solo-toast" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
     <script>
-        const MOVEMENTS_KEY = 'finanzas_fdpo_movimientos_v1';
-        const RECEIPTS_KEY = 'finanzas_fdpo_recibos_v1';
-        const LOGO_KEY = 'finanzas_fdpo_logo_v1';
+        // Claves aisladas: NO interfieren con los datos existentes de Finanzas FDPO
+        const REC_SOLO_STORAGE_KEY = 'fdpo_recibos_egreso_standalone_v1';
+        const REC_SOLO_LOGO_KEY = 'fdpo_recibos_egreso_logo_standalone_v1';
+        let recSoloList = [];
 
-        let movements = [];
-        let receipts = [];
-        let currentTab = 'dashboard';
-
-        function getTodayISO() {
+        function recSoloTodayISO() {
             const d = new Date();
             return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
         }
 
-        function formatDateDisplay(iso) {
+        function recSoloFormatDate(iso) {
             if (!iso) return '';
             const [y, m, d] = String(iso).split('-');
             return y && m && d ? `${d}/${m}/${y}` : iso;
         }
 
-        function escapeHTML(str) {
+        function recSoloEscape(str) {
             return String(str || '').replace(/[&<>"']/g, (s) => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[s]));
         }
 
-        function parseAmount(val) {
-            const clean = String(val || '').replace(/[^0-9.]/g, '');
-            const n = parseFloat(clean);
+        function recSoloParseInt(val) {
+            const n = parseInt(String(val || '').replace(/[^0-9]/g, ''), 10);
             return Number.isFinite(n) ? n : 0;
         }
 
-        function parseIntAmount(val) {
-            const clean = String(val || '').replace(/[^0-9]/g, '');
-            const n = parseInt(clean, 10);
-            return Number.isFinite(n) ? n : 0;
-        }
-
-        function formatMoney(n) {
-            return 'L. ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
-
-        function formatIntMoney(n) {
+        function recSoloFormatMoney(n) {
             return 'L. ' + Math.round(Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
         }
 
-        function showToast(msg, type = 'info') {
-            const box = document.getElementById('toast-container');
+        function recSoloToast(msg, type = 'info') {
+            const box = document.getElementById('rec-solo-toast');
             if (!box) return;
-            const palette = {
-                success: 'bg-emerald-700 text-white',
-                error: 'bg-rose-700 text-white',
-                info: 'bg-slate-800 text-white'
-            };
+            const colors = { success: 'bg-emerald-700 text-white', error: 'bg-rose-700 text-white', info: 'bg-slate-800 text-white' };
             const el = document.createElement('div');
-            el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold ${palette[type] || palette.info}`;
+            el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
             el.textContent = msg;
             box.appendChild(el);
             setTimeout(() => el.remove(), 3000);
         }
 
-        function moveTabIndicator(btn) {
-            const indicator = document.querySelector('.tab-indicator');
-            if (!indicator || !btn) return;
-            indicator.style.width = `${btn.offsetWidth}px`;
-            indicator.style.transform = `translateX(${btn.offsetLeft}px)`;
-            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-        }
-
-        function switchTab(tabName) {
-            currentTab = tabName;
-            const buttons = [...document.querySelectorAll('.tab-btn')];
-            const panels = [...document.querySelectorAll('.tab-panel')];
-
-            buttons.forEach((btn) => {
-                const active = btn.id === `tab-btn-${tabName}`;
-                btn.setAttribute('aria-selected', String(active));
-                btn.classList.toggle('bg-brand-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('shadow-sm', active);
-                btn.classList.toggle('text-slate-600', !active);
-                btn.classList.toggle('hover:bg-slate-100', !active);
-            });
-
-            panels.forEach((panel) => {
-                const target = panel.id === `panel-${tabName}`;
-                if (target) {
-                    panel.classList.remove('hidden');
-                    panel.classList.add('is-entering');
-                    requestAnimationFrame(() => {
-                        requestAnimationFrame(() => panel.classList.remove('is-entering'));
-                    });
-                } else {
-                    panel.classList.add('hidden');
-                    panel.classList.remove('is-entering');
-                }
-            });
-
-            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-            if (activeBtn) moveTabIndicator(activeBtn);
-        }
-
-        function loadData() {
-            try {
-                movements = JSON.parse(localStorage.getItem(MOVEMENTS_KEY) || '[]');
-                receipts = JSON.parse(localStorage.getItem(RECEIPTS_KEY) || '[]');
-                if (!Array.isArray(movements)) movements = [];
-                if (!Array.isArray(receipts)) receipts = [];
-            } catch (_) {
-                movements = [];
-                receipts = [];
-            }
-        }
-
-        function saveData() {
-            localStorage.setItem(MOVEMENTS_KEY, JSON.stringify(movements));
-            localStorage.setItem(RECEIPTS_KEY, JSON.stringify(receipts));
-        }
-
-        function loadLogoUI() {
-            const src = localStorage.getItem(LOGO_KEY);
-            const img = document.getElementById('header-logo');
-            const fallback = document.getElementById('header-logo-fallback');
-            const status = document.getElementById('rec-logo-status');
-            if (src && img) {
-                img.src = src;
-                img.classList.remove('hidden');
-                if (fallback) fallback.classList.add('hidden');
-                if (status) status.textContent = 'Logo personalizado listo para PDF';
-            }
-        }
-
-        function handleReceiptLogoUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target?.result;
-                if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
-                    localStorage.setItem(LOGO_KEY, dataUrl);
-                    loadLogoUI();
-                    showToast('Logo actualizado para los recibos PDF.', 'success');
-                }
-            };
-            reader.readAsDataURL(file);
-            event.target.value = '';
-        }
-
-        function numeroALetras(num) {
+        function recSoloNumeroALetras(num) {
             num = Math.floor(Math.abs(Number(num) || 0));
             if (num === 0) return 'CERO LEMPIRAS EXACTOS';
             const u = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'];
@@ -661,7 +256,7 @@
             return `${parts.join(' ').trim()} ${num === 1 ? 'LEMPIRA EXACTO' : 'LEMPIRAS EXACTOS'}`;
         }
 
-        function attachDNI(el) {
+        function recSoloAttachDNI(el) {
             if (!el) return;
             el.addEventListener('input', () => {
                 const digits = el.value.replace(/\D/g, '').slice(0, 13);
@@ -671,191 +266,149 @@
             });
         }
 
-        function getNextReceiptNumber() {
-            const max = receipts.reduce((acc, r) => {
-                const match = String(r.numero || '').match(/(\d+)$/);
-                return Math.max(acc, match ? parseInt(match[1], 10) : 0);
+        function recSoloLoad() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(REC_SOLO_STORAGE_KEY) || '[]');
+                recSoloList = Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                recSoloList = [];
+            }
+        }
+
+        function recSoloSave() {
+            localStorage.setItem(REC_SOLO_STORAGE_KEY, JSON.stringify(recSoloList));
+        }
+
+        function recSoloLoadLogo() {
+            const src = localStorage.getItem(REC_SOLO_LOGO_KEY);
+            const img = document.getElementById('rec-solo-header-logo');
+            const fallback = document.getElementById('rec-solo-header-fallback');
+            const status = document.getElementById('rec-solo-logo-status');
+            if (src && img) {
+                img.src = src;
+                img.classList.remove('hidden');
+                if (fallback) fallback.classList.add('hidden');
+                if (status) status.textContent = 'Logo personalizado cargado';
+            }
+        }
+
+        function recSoloHandleLogoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result;
+                if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+                    localStorage.setItem(REC_SOLO_LOGO_KEY, dataUrl);
+                    recSoloLoadLogo();
+                    recSoloToast('Logo guardado para los recibos PDF.', 'success');
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function recSoloNextNumber() {
+            const max = recSoloList.reduce((acc, r) => {
+                const m = String(r.numero || '').match(/(\d+)$/);
+                return Math.max(acc, m ? parseInt(m[1], 10) : 0);
             }, 0);
             return 'RE' + String(max + 1).padStart(3, '0');
         }
 
-        function toggleReceiptOptionals() {
-            const checked = document.getElementById('rec-toggle-opcionales')?.checked;
-            document.getElementById('rec-opcionales-box')?.classList.toggle('hidden', !checked);
+        function recSoloToggleOptionals() {
+            const checked = document.getElementById('rec-solo-toggle-opcionales')?.checked;
+            document.getElementById('rec-solo-opcionales-box')?.classList.toggle('hidden', !checked);
         }
 
-        function recalcOptionalBalance() {
-            const ant = parseIntAmount(document.getElementById('rec-saldo-anterior')?.value);
-            const abono = parseIntAmount(document.getElementById('rec-abono-actual')?.value);
-            const out = document.getElementById('rec-nuevo-saldo');
-            if (out) out.value = (ant || abono) ? formatIntMoney(Math.max(0, ant - abono)) : '';
+        function recSoloRecalcBalance() {
+            const ant = recSoloParseInt(document.getElementById('rec-solo-saldo-anterior')?.value);
+            const abono = recSoloParseInt(document.getElementById('rec-solo-abono-actual')?.value);
+            const out = document.getElementById('rec-solo-nuevo-saldo');
+            if (out) out.value = (ant || abono) ? recSoloFormatMoney(Math.max(0, ant - abono)) : '';
         }
 
-        function renderAll() {
-            document.getElementById('badge-count').textContent = movements.length;
-            document.getElementById('badge-receipts-count').textContent = receipts.length;
+        function recSoloRender() {
+            const body = document.getElementById('rec-solo-table-body');
+            const total = recSoloList.reduce((acc, r) => acc + (Number(r.monto) || 0), 0);
+            document.getElementById('rec-solo-total-badge').textContent = recSoloFormatMoney(total);
 
-            let caja = 0;
-            let banco = 0;
-            const nowYM = getTodayISO().slice(0, 7);
-            let mesIng = 0;
-            let mesEgr = 0;
-
-            movements.forEach((m) => {
-                const delta = m.tipo === 'INGRESO' ? m.valor : -m.valor;
-                if (m.cuenta === 'CAJA CHICA') caja += delta;
-                else banco += delta;
-                if (String(m.fecha || '').startsWith(nowYM)) {
-                    if (m.tipo === 'INGRESO') mesIng += m.valor;
-                    else mesEgr += m.valor;
-                }
-            });
-
-            const totalRecibos = receipts.reduce((acc, r) => acc + (Number(r.monto) || 0), 0);
-            document.getElementById('card-saldo-caja').textContent = formatMoney(caja);
-            document.getElementById('card-saldo-banco').textContent = formatMoney(banco);
-            document.getElementById('dash-total-recibos').textContent = formatIntMoney(totalRecibos);
-            document.getElementById('dash-current-month-label').textContent = nowYM;
-            document.getElementById('dash-month-ingresos').textContent = formatMoney(mesIng);
-            document.getElementById('dash-month-egresos').textContent = formatMoney(mesEgr);
-
-            const sortedMovs = [...movements].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-            const recentBody = document.getElementById('dash-recent-body');
-            recentBody.innerHTML = sortedMovs.slice(0, 5).map((m) => `
-                <tr>
-                    <td class="py-2.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-600">${formatDateDisplay(m.fecha)}</td>
-                    <td class="py-2.5 px-4 whitespace-nowrap text-xs font-bold">${escapeHTML(m.cuenta)}</td>
-                    <td class="py-2.5 px-4 text-xs text-slate-700">${escapeHTML(m.observacion)}</td>
-                    <td class="py-2.5 px-4 whitespace-nowrap text-right font-extrabold ${m.tipo === 'INGRESO' ? 'text-emerald-700' : 'text-rose-700'}">${m.tipo === 'INGRESO' ? '+' : '-'}${formatMoney(m.valor)}</td>
-                </tr>
-            `).join('') || '<tr><td colspan="4" class="py-6 text-center text-xs text-slate-400">Sin movimientos registrados.</td></tr>';
-
-            const histBody = document.getElementById('history-table-body');
-            histBody.innerHTML = sortedMovs.map((m) => `
-                <tr>
-                    <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold">${formatDateDisplay(m.fecha)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-xs font-bold ${m.tipo === 'INGRESO' ? 'text-emerald-700' : 'text-rose-700'}">${m.tipo}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold">${escapeHTML(m.cuenta)}</td>
-                    <td class="py-3 px-4 text-xs">${escapeHTML(m.observacion)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right font-extrabold">${formatMoney(m.valor)}</td>
-                    <td class="py-3 px-4 text-center"><button type="button" onclick="deleteMovement('${m.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Borrar</button></td>
-                </tr>
-            `).join('') || '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Sin registros.</td></tr>';
-
-            const recBody = document.getElementById('receipts-table-body');
-            const sortedRecs = [...receipts].sort((a, b) => String(b.numero).localeCompare(String(a.numero)));
-            recBody.innerHTML = sortedRecs.map((r) => `
+            const sorted = [...recSoloList].sort((a, b) => String(b.numero).localeCompare(String(a.numero)));
+            body.innerHTML = sorted.map((r) => `
                 <tr>
                     <td class="py-3 px-3.5 whitespace-nowrap">
-                        <button type="button" onclick="generateReceiptPDF('${r.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 border border-brand-200 font-extrabold text-xs underline">${escapeHTML(r.numero)}</button>
+                        <button type="button" onclick="recSoloGeneratePDF('${r.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 border border-brand-200 font-extrabold text-xs underline">${recSoloEscape(r.numero)}</button>
                     </td>
-                    <td class="py-3 px-3.5 whitespace-nowrap text-xs text-slate-600">${formatDateDisplay(r.fecha)}</td>
+                    <td class="py-3 px-3.5 whitespace-nowrap text-xs text-slate-600">${recSoloFormatDate(r.fecha)}</td>
                     <td class="py-3 px-3.5">
-                        <div class="font-bold text-slate-800">${escapeHTML(r.beneficiario)}</div>
-                        <div class="text-[11px] text-slate-500 truncate max-w-xs">${escapeHTML(r.concepto)}</div>
+                        <div class="font-bold text-slate-800">${recSoloEscape(r.beneficiario)}</div>
+                        <div class="text-[11px] text-slate-500 truncate max-w-xs">${recSoloEscape(r.concepto)}</div>
                     </td>
-                    <td class="py-3 px-3.5 whitespace-nowrap text-right font-extrabold">${formatIntMoney(r.monto)}</td>
+                    <td class="py-3 px-3.5 whitespace-nowrap text-right font-extrabold">${recSoloFormatMoney(r.monto)}</td>
                     <td class="py-3 px-3.5 whitespace-nowrap text-center space-x-1">
-                        <button type="button" onclick="editReceipt('${r.id}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">Editar</button>
-                        <button type="button" onclick="deleteReceipt('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Borrar</button>
+                        <button type="button" onclick="recSoloEdit('${r.id}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">Editar</button>
+                        <button type="button" onclick="recSoloDelete('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Borrar</button>
                     </td>
                 </tr>
-            `).join('') || '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Sin recibos emitidos.</td></tr>';
+            `).join('') || '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Sin recibos emitidos todavía.</td></tr>';
 
-            if (!document.getElementById('rec-edit-id').value) {
-                document.getElementById('rec-numero').value = getNextReceiptNumber();
+            if (!document.getElementById('rec-solo-edit-id').value) {
+                document.getElementById('rec-solo-numero').value = recSoloNextNumber();
             }
-            renderSummary();
         }
 
-        function renderSummary() {
-            const yearSelect = document.getElementById('summary-year');
-            const years = new Set([getTodayISO().slice(0, 4)]);
-            movements.forEach((m) => m.fecha && years.add(String(m.fecha).slice(0, 4)));
-            const currentYear = yearSelect.value || getTodayISO().slice(0, 4);
-            yearSelect.innerHTML = [...years].sort().reverse().map((y) => `<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y}</option>`).join('');
-            const selectedYear = yearSelect.value;
-
-            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-            const body = document.getElementById('summary-table-body');
-            body.innerHTML = months.map((name, idx) => {
-                const prefix = `${selectedYear}-${String(idx + 1).padStart(2, '0')}`;
-                let ing = 0;
-                let egr = 0;
-                movements.filter((m) => String(m.fecha || '').startsWith(prefix)).forEach((m) => {
-                    if (m.tipo === 'INGRESO') ing += m.valor;
-                    else egr += m.valor;
-                });
-                return `
-                    <tr>
-                        <td class="py-2.5 px-4 font-bold">${name}</td>
-                        <td class="py-2.5 px-4 text-right text-emerald-700 font-semibold">${formatMoney(ing)}</td>
-                        <td class="py-2.5 px-4 text-right text-rose-700 font-semibold">${formatMoney(egr)}</td>
-                        <td class="py-2.5 px-4 text-right font-extrabold">${formatMoney(ing - egr)}</td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function deleteMovement(id) {
-            movements = movements.filter((m) => m.id !== id);
-            saveData();
-            renderAll();
-            showToast('Movimiento eliminado.', 'info');
-        }
-
-        function editReceipt(id) {
-            const r = receipts.find((x) => x.id === id);
+        function recSoloEdit(id) {
+            const r = recSoloList.find((x) => x.id === id);
             if (!r) return;
-            document.getElementById('rec-edit-id').value = r.id;
-            document.getElementById('rec-fecha').value = r.fecha;
-            document.getElementById('rec-numero').value = r.numero;
-            document.getElementById('rec-monto').value = formatIntMoney(r.monto);
-            document.getElementById('rec-letras').value = r.montoLetras || numeroALetras(r.monto);
-            document.getElementById('rec-beneficiario').value = r.beneficiario;
-            document.getElementById('rec-dni-beneficiario').value = r.dniBeneficiario;
-            document.getElementById('rec-concepto').value = r.concepto;
-            document.getElementById('rec-tesoreria').value = r.tesoreria;
-            document.getElementById('rec-dni-tesoreria').value = r.dniTesoreria;
-            document.getElementById('rec-toggle-opcionales').checked = Boolean(r.opcionalesActivo);
-            toggleReceiptOptionals();
-            document.getElementById('rec-saldo-anterior').value = r.saldoAnterior != null ? formatIntMoney(r.saldoAnterior) : '';
-            document.getElementById('rec-abono-actual').value = r.abonoActual != null ? formatIntMoney(r.abonoActual) : '';
-            document.getElementById('rec-nuevo-saldo').value = r.nuevoSaldo != null ? formatIntMoney(r.nuevoSaldo) : '';
-            document.getElementById('rec-edit-badge').classList.remove('hidden');
-            document.getElementById('btn-cancel-rec-edit').classList.remove('hidden');
-            document.getElementById('btn-submit-rec-text').textContent = 'Actualizar y Descargar PDF';
-            switchTab('recibos');
+            document.getElementById('rec-solo-edit-id').value = r.id;
+            document.getElementById('rec-solo-fecha').value = r.fecha;
+            document.getElementById('rec-solo-numero').value = r.numero;
+            document.getElementById('rec-solo-monto').value = recSoloFormatMoney(r.monto);
+            document.getElementById('rec-solo-letras').value = r.montoLetras || recSoloNumeroALetras(r.monto);
+            document.getElementById('rec-solo-beneficiario').value = r.beneficiario;
+            document.getElementById('rec-solo-dni-beneficiario').value = r.dniBeneficiario;
+            document.getElementById('rec-solo-concepto').value = r.concepto;
+            document.getElementById('rec-solo-tesoreria').value = r.tesoreria;
+            document.getElementById('rec-solo-dni-tesoreria').value = r.dniTesoreria;
+            document.getElementById('rec-solo-toggle-opcionales').checked = Boolean(r.opcionalesActivo);
+            recSoloToggleOptionals();
+            document.getElementById('rec-solo-saldo-anterior').value = r.saldoAnterior != null ? recSoloFormatMoney(r.saldoAnterior) : '';
+            document.getElementById('rec-solo-abono-actual').value = r.abonoActual != null ? recSoloFormatMoney(r.abonoActual) : '';
+            document.getElementById('rec-solo-nuevo-saldo').value = r.nuevoSaldo != null ? recSoloFormatMoney(r.nuevoSaldo) : '';
+            document.getElementById('rec-solo-edit-badge').classList.remove('hidden');
+            document.getElementById('rec-solo-btn-cancel').classList.remove('hidden');
+            document.getElementById('rec-solo-btn-submit').textContent = 'Actualizar y Descargar PDF';
         }
 
-        function cancelReceiptEdit() {
-            document.getElementById('receipt-form').reset();
-            document.getElementById('rec-edit-id').value = '';
-            document.getElementById('rec-fecha').value = getTodayISO();
-            document.getElementById('rec-numero').value = getNextReceiptNumber();
-            document.getElementById('rec-edit-badge').classList.add('hidden');
-            document.getElementById('btn-cancel-rec-edit').classList.add('hidden');
-            document.getElementById('btn-submit-rec-text').textContent = 'Guardar y Descargar PDF';
-            toggleReceiptOptionals();
+        function recSoloCancelEdit() {
+            document.getElementById('rec-solo-form').reset();
+            document.getElementById('rec-solo-edit-id').value = '';
+            document.getElementById('rec-solo-fecha').value = recSoloTodayISO();
+            document.getElementById('rec-solo-numero').value = recSoloNextNumber();
+            document.getElementById('rec-solo-edit-badge').classList.add('hidden');
+            document.getElementById('rec-solo-btn-cancel').classList.add('hidden');
+            document.getElementById('rec-solo-btn-submit').textContent = 'Guardar y Descargar PDF';
+            recSoloToggleOptionals();
         }
 
-        function deleteReceipt(id) {
-            receipts = receipts.filter((r) => r.id !== id);
-            saveData();
-            renderAll();
-            showToast('Recibo eliminado.', 'info');
+        function recSoloDelete(id) {
+            recSoloList = recSoloList.filter((r) => r.id !== id);
+            recSoloSave();
+            recSoloRender();
+            recSoloToast('Recibo eliminado.', 'info');
         }
 
-        function generateReceiptPDF(id) {
-            const r = receipts.find((x) => x.id === id);
+        function recSoloGeneratePDF(id) {
+            const r = recSoloList.find((x) => x.id === id);
             if (!r || !window.jspdf?.jsPDF) return;
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+
             doc.setDrawColor(12, 74, 110);
             doc.setLineWidth(0.7);
             doc.rect(12, 12, 192, 148);
 
-            const logo = localStorage.getItem(LOGO_KEY);
+            const logo = localStorage.getItem(REC_SOLO_LOGO_KEY);
             if (logo) {
                 const fmt = logo.includes('image/png') ? 'PNG' : 'JPEG';
                 try { doc.addImage(logo, fmt, 16, 16, 26, 26); } catch (_) {}
@@ -872,16 +425,15 @@
             doc.line(12, 46, 204, 46);
             doc.setTextColor(15, 23, 42);
             doc.setFontSize(10);
-            doc.text(`Fecha [ ${formatDateDisplay(r.fecha)} ]`, 18, 54);
+            doc.text(`Fecha [ ${recSoloFormatDate(r.fecha)} ]`, 18, 54);
             doc.text(`Recibo Numero [ ${r.numero} ]`, 198, 54, { align: 'right' });
 
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(11);
             doc.text(`Yo ${r.beneficiario}  Con numero DNI [ ${r.dniBeneficiario} ]`, 18, 70);
             doc.text('Recibí de [ FUNDACION DON PECO ORTEGA ]  La cantidad de;', 18, 80);
-            const letras = doc.splitTextToSize(`[ ${r.montoLetras} ] (${formatIntMoney(r.monto)})`, 180);
             doc.setFont('helvetica', 'bold');
-            doc.text(letras, 18, 90);
+            doc.text(doc.splitTextToSize(`[ ${r.montoLetras} ] (${recSoloFormatMoney(r.monto)})`, 180), 18, 90);
             doc.setFont('helvetica', 'normal');
             doc.text('Por concepto de;', 18, 106);
             doc.setFont('helvetica', 'bold');
@@ -891,7 +443,7 @@
                 doc.setFillColor(241, 245, 249);
                 doc.rect(18, 124, 180, 10, 'F');
                 doc.setFontSize(9);
-                doc.text(`SALDO ANT: ${formatIntMoney(r.saldoAnterior)}  |  ABONO: ${formatIntMoney(r.abonoActual)}  |  NUEVO SALDO: ${formatIntMoney(r.nuevoSaldo)}`, 22, 130.5);
+                doc.text(`SALDO ANT: ${recSoloFormatMoney(r.saldoAnterior)}  |  ABONO: ${recSoloFormatMoney(r.abonoActual)}  |  NUEVO SALDO: ${recSoloFormatMoney(r.nuevoSaldo)}`, 22, 130.5);
             }
 
             doc.line(22, 146, 96, 146);
@@ -902,51 +454,39 @@
             doc.save(`Recibo_${r.numero}_FDPO.pdf`);
         }
 
-        function exportMovementsPDF() {
-            if (!window.jspdf?.jsPDF) return;
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(14);
-            doc.text('Reporte de Movimientos - Finanzas FDPO', 14, 18);
-            doc.autoTable({
-                startY: 25,
-                head: [['Fecha', 'Tipo', 'Cuenta', 'Observación', 'Valor']],
-                body: movements.map((m) => [formatDateDisplay(m.fecha), m.tipo, m.cuenta, m.observacion, formatMoney(m.valor)])
-            });
-            doc.save(`Movimientos_FDPO_${getTodayISO()}.pdf`);
-        }
-
-        function exportBackupJSON() {
-            const payload = { exportedAt: new Date().toISOString(), movements, receipts, logo: localStorage.getItem(LOGO_KEY) || null };
+        function recSoloExportJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                receipts: recSoloList,
+                logo: localStorage.getItem(REC_SOLO_LOGO_KEY) || null
+            };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Respaldo_Finanzas_FDPO_${getTodayISO()}.json`;
+            a.download = `Respaldo_Recibos_FDPO_${recSoloTodayISO()}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('Respaldo JSON descargado.', 'success');
+            recSoloToast('Respaldo de recibos descargado.', 'success');
         }
 
-        function importBackupJSON(event) {
+        function recSoloImportJSON(event) {
             const file = event.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
                     const data = JSON.parse(String(e.target?.result || '{}'));
-                    if (Array.isArray(data.movements)) movements = data.movements;
-                    if (Array.isArray(data.receipts)) receipts = data.receipts;
+                    if (Array.isArray(data.receipts)) recSoloList = data.receipts;
                     if (typeof data.logo === 'string' && data.logo.startsWith('data:image/')) {
-                        localStorage.setItem(LOGO_KEY, data.logo);
+                        localStorage.setItem(REC_SOLO_LOGO_KEY, data.logo);
                     }
-                    saveData();
-                    loadLogoUI();
-                    renderAll();
-                    showToast('Respaldo restaurado correctamente.', 'success');
+                    recSoloSave();
+                    recSoloLoadLogo();
+                    recSoloRender();
+                    recSoloToast('Respaldo restaurado.', 'success');
                 } catch (_) {
-                    showToast('Archivo JSON inválido.', 'error');
+                    recSoloToast('Archivo JSON inválido.', 'error');
                 }
             };
             reader.readAsText(file);
@@ -954,67 +494,49 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            loadData();
-            loadLogoUI();
+            recSoloLoad();
+            recSoloLoadLogo();
 
-            document.getElementById('input-fecha').value = getTodayISO();
-            document.getElementById('rec-fecha').value = getTodayISO();
-            document.getElementById('rec-numero').value = getNextReceiptNumber();
+            document.getElementById('rec-solo-fecha').value = recSoloTodayISO();
+            document.getElementById('rec-solo-numero').value = recSoloNextNumber();
 
-            attachDNI(document.getElementById('rec-dni-beneficiario'));
-            attachDNI(document.getElementById('rec-dni-tesoreria'));
+            recSoloAttachDNI(document.getElementById('rec-solo-dni-beneficiario'));
+            recSoloAttachDNI(document.getElementById('rec-solo-dni-tesoreria'));
 
-            ['input-observacion', 'rec-beneficiario', 'rec-concepto', 'rec-tesoreria'].forEach((id) => {
+            ['rec-solo-beneficiario', 'rec-solo-concepto', 'rec-solo-tesoreria'].forEach((id) => {
                 const el = document.getElementById(id);
                 el?.addEventListener('input', () => { el.value = el.value.toUpperCase(); });
             });
 
-            const recMonto = document.getElementById('rec-monto');
-            recMonto.addEventListener('input', () => {
-                const n = parseIntAmount(recMonto.value);
-                recMonto.value = n ? formatIntMoney(n) : '';
-                document.getElementById('rec-letras').value = n ? numeroALetras(n) : '';
+            const montoEl = document.getElementById('rec-solo-monto');
+            montoEl.addEventListener('input', () => {
+                const n = recSoloParseInt(montoEl.value);
+                montoEl.value = n ? recSoloFormatMoney(n) : '';
+                document.getElementById('rec-solo-letras').value = n ? recSoloNumeroALetras(n) : '';
             });
 
-            document.getElementById('rec-saldo-anterior').addEventListener('input', recalcOptionalBalance);
-            document.getElementById('rec-abono-actual').addEventListener('input', recalcOptionalBalance);
+            document.getElementById('rec-solo-saldo-anterior').addEventListener('input', recSoloRecalcBalance);
+            document.getElementById('rec-solo-abono-actual').addEventListener('input', recSoloRecalcBalance);
 
-            document.getElementById('movement-form').addEventListener('submit', (e) => {
+            document.getElementById('rec-solo-form').addEventListener('submit', (e) => {
                 e.preventDefault();
-                const fecha = document.getElementById('input-fecha').value;
-                const tipo = document.getElementById('input-movimiento').value;
-                const cuenta = document.getElementById('input-cuenta').value;
-                const valor = parseAmount(document.getElementById('input-valor').value);
-                const observacion = document.getElementById('input-observacion').value.trim().toUpperCase();
-                if (!fecha || valor <= 0 || !observacion) return showToast('Completa fecha, valor y observación.', 'error');
-                movements.push({ id: 'MOV-' + Date.now(), fecha, tipo, cuenta, valor, observacion });
-                saveData();
-                e.target.reset();
-                document.getElementById('input-fecha').value = getTodayISO();
-                renderAll();
-                showToast('Movimiento guardado.', 'success');
-                switchTab('historial');
-            });
-
-            document.getElementById('receipt-form').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const editId = document.getElementById('rec-edit-id').value.trim();
-                const fecha = document.getElementById('rec-fecha').value;
-                const numero = document.getElementById('rec-numero').value.trim().toUpperCase();
-                const monto = parseIntAmount(document.getElementById('rec-monto').value);
-                const montoLetras = numeroALetras(monto);
-                const beneficiario = document.getElementById('rec-beneficiario').value.trim().toUpperCase();
-                const dniBeneficiario = document.getElementById('rec-dni-beneficiario').value.trim();
-                const concepto = document.getElementById('rec-concepto').value.trim().toUpperCase();
-                const tesoreria = document.getElementById('rec-tesoreria').value.trim().toUpperCase();
-                const dniTesoreria = document.getElementById('rec-dni-tesoreria').value.trim();
-                const opcionalesActivo = document.getElementById('rec-toggle-opcionales').checked;
-                const saldoAnterior = opcionalesActivo ? parseIntAmount(document.getElementById('rec-saldo-anterior').value) : null;
-                const abonoActual = opcionalesActivo ? parseIntAmount(document.getElementById('rec-abono-actual').value) : null;
-                const nuevoSaldo = opcionalesActivo ? parseIntAmount(document.getElementById('rec-nuevo-saldo').value) : null;
+                const editId = document.getElementById('rec-solo-edit-id').value.trim();
+                const fecha = document.getElementById('rec-solo-fecha').value;
+                const numero = document.getElementById('rec-solo-numero').value.trim().toUpperCase();
+                const monto = recSoloParseInt(document.getElementById('rec-solo-monto').value);
+                const montoLetras = recSoloNumeroALetras(monto);
+                const beneficiario = document.getElementById('rec-solo-beneficiario').value.trim().toUpperCase();
+                const dniBeneficiario = document.getElementById('rec-solo-dni-beneficiario').value.trim();
+                const concepto = document.getElementById('rec-solo-concepto').value.trim().toUpperCase();
+                const tesoreria = document.getElementById('rec-solo-tesoreria').value.trim().toUpperCase();
+                const dniTesoreria = document.getElementById('rec-solo-dni-tesoreria').value.trim();
+                const opcionalesActivo = document.getElementById('rec-solo-toggle-opcionales').checked;
+                const saldoAnterior = opcionalesActivo ? recSoloParseInt(document.getElementById('rec-solo-saldo-anterior').value) : null;
+                const abonoActual = opcionalesActivo ? recSoloParseInt(document.getElementById('rec-solo-abono-actual').value) : null;
+                const nuevoSaldo = opcionalesActivo ? recSoloParseInt(document.getElementById('rec-solo-nuevo-saldo').value) : null;
 
                 if (!fecha || monto <= 0 || !beneficiario || dniBeneficiario.length < 15 || !concepto || !tesoreria || dniTesoreria.length < 15) {
-                    return showToast('Verifica todos los campos obligatorios y DNIs (0000-0000-00000).', 'error');
+                    return recSoloToast('Completa todos los campos obligatorios y DNIs (0000-0000-00000).', 'error');
                 }
 
                 const record = {
@@ -1026,26 +548,20 @@
                 };
 
                 if (editId) {
-                    const idx = receipts.findIndex((r) => r.id === editId);
-                    if (idx !== -1) receipts[idx] = record;
+                    const idx = recSoloList.findIndex((r) => r.id === editId);
+                    if (idx !== -1) recSoloList[idx] = record;
                 } else {
-                    receipts.push(record);
+                    recSoloList.push(record);
                 }
 
-                saveData();
-                cancelReceiptEdit();
-                renderAll();
-                generateReceiptPDF(record.id);
-                showToast(`Recibo ${numero} guardado y descargado.`, 'success');
+                recSoloSave();
+                recSoloCancelEdit();
+                recSoloRender();
+                recSoloGeneratePDF(record.id);
+                recSoloToast(`Recibo ${numero} guardado y descargado.`, 'success');
             });
 
-            renderAll();
-            switchTab('dashboard');
-        });
-
-        window.addEventListener('resize', () => {
-            const btn = document.getElementById(`tab-btn-${currentTab}`);
-            if (btn) moveTabIndicator(btn);
+            recSoloRender();
         });
     </script>
 </body>
