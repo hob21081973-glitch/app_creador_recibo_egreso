@@ -4,23 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Finanzas FDPO - Control de Caja y Bancos</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- jsPDF & AutoTable para exportación a PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
                     colors: {
                         brand: {
-                            50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 300: '#7dd3fc',
-                            400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1',
-                            800: '#075985', 900: '#0c4a6e'
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
                         }
                     }
                 }
@@ -28,8 +41,12 @@
         };
     </script>
     <style>
-        .force-uppercase { text-transform: uppercase; }
-        .tab-nav-wrap { position: relative; }
+        .force-uppercase {
+            text-transform: uppercase;
+        }
+        .tab-nav-wrap {
+            position: relative;
+        }
         .tab-indicator {
             position: absolute;
             bottom: 2px;
@@ -51,60 +68,80 @@
             opacity: 0;
             transform: translateY(8px);
         }
+        nav[aria-label="Pestañas principales"]::-webkit-scrollbar {
+            height: 5px;
+        }
+        nav[aria-label="Pestañas principales"]::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+    <!-- Cabecera Principal Compacta -->
     <header class="bg-gradient-to-r from-slate-900 via-brand-900 to-slate-900 text-white shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-                <div class="w-11 h-11 rounded-xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-300">
-                    <i class="ph-duotone ph-wallet text-2xl"></i>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+                    <img id="header-logo" src="" alt="Logo FDPO" class="w-11 h-11 rounded-xl bg-white p-1 object-contain shadow-inner shrink-0 hidden">
+                    <div id="header-logo-fallback" class="w-11 h-11 rounded-xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-300 shadow-inner shrink-0">
+                        <i class="ph-duotone ph-wallet text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-extrabold tracking-tight text-white">Finanzas FDPO</h1>
+                        <p class="text-xs text-brand-200 font-medium">Control de Ingresos y Egresos • Caja Chica y Bancos</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-2xl font-extrabold tracking-tight text-white">Finanzas FDPO</h1>
-                    <p class="text-xs text-brand-200 font-medium">Control de Ingresos y Egresos • Caja Chica y Bancos</p>
+                <!-- Controles Discretos de Respaldo JSON -->
+                <div class="flex items-center gap-2 self-start sm:self-auto">
+                    <button type="button" onclick="exportBackupJSON()" title="Descargar respaldo de datos en JSON" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 transition-colors">
+                        <i class="ph ph-download-simple text-sm"></i>
+                        <span>Respaldo</span>
+                    </button>
+                    <label title="Restaurar respaldo desde archivo JSON" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 transition-colors cursor-pointer">
+                        <i class="ph ph-upload-simple text-sm"></i>
+                        <span>Restaurar</span>
+                        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)">
+                    </label>
                 </div>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 transition-colors">
-                    <i class="ph ph-download-simple text-sm"></i>
-                    <span>Respaldo</span>
-                </button>
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 transition-colors cursor-pointer">
-                    <i class="ph ph-upload-simple text-sm"></i>
-                    <span>Restaurar</span>
-                    <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)">
-                </label>
             </div>
         </div>
     </header>
 
+    <!-- Navegación por 7 Pestañas -->
     <div class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <nav class="tab-nav-wrap flex space-x-2 sm:space-x-3 overflow-x-auto py-2.5" aria-label="Pestañas principales" role="tablist">
-                <button type="button" id="tab-btn-dashboard" role="tab" aria-selected="true" onclick="switchTab('dashboard')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap bg-brand-600 text-white shadow-sm">
-                    <i class="ph-bold ph-squares-four text-lg"></i><span>1. Dashboard</span>
+            <nav class="tab-nav-wrap flex space-x-2 sm:space-x-3 overflow-x-auto py-2.5" role="tablist" aria-label="Pestañas principales">
+                <button type="button" id="tab-btn-dashboard" role="tab" aria-selected="true" aria-controls="panel-dashboard" onclick="switchTab('dashboard')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap bg-brand-600 text-white shadow-sm">
+                    <i class="ph-bold ph-squares-four text-lg"></i>
+                    <span>1. Dashboard</span>
                 </button>
-                <button type="button" id="tab-btn-nuevo" role="tab" aria-selected="false" onclick="switchTab('nuevo')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-plus-circle text-lg"></i><span>2. Nuevo Movimiento</span>
+                <button type="button" id="tab-btn-nuevo" role="tab" aria-selected="false" aria-controls="panel-nuevo" onclick="switchTab('nuevo')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
+                    <i class="ph-bold ph-plus-circle text-lg"></i>
+                    <span>2. Nuevo Movimiento</span>
                 </button>
-                <button type="button" id="tab-btn-historial" role="tab" aria-selected="false" onclick="switchTab('historial')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-list-dashes text-lg"></i><span>3. Historial</span>
+                <button type="button" id="tab-btn-historial" role="tab" aria-selected="false" aria-controls="panel-historial" onclick="switchTab('historial')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
+                    <i class="ph-bold ph-list-dashes text-lg"></i>
+                    <span>3. Historial de Movimientos</span>
                     <span id="badge-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
                 </button>
-                <button type="button" id="tab-btn-resumen" role="tab" aria-selected="false" onclick="switchTab('resumen')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-chart-bar text-lg"></i><span>4. Resúmenes Mensuales</span>
+                <button type="button" id="tab-btn-resumen" role="tab" aria-selected="false" aria-controls="panel-resumen" onclick="switchTab('resumen')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
+                    <i class="ph-bold ph-chart-bar text-lg"></i>
+                    <span>4. Resúmenes Mensuales</span>
                 </button>
-                <button type="button" id="tab-btn-bienes" role="tab" aria-selected="false" onclick="switchTab('bienes')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-desktop-tower text-lg"></i><span>5. Inventario y Bienes</span>
+                <button type="button" id="tab-btn-bienes" role="tab" aria-selected="false" aria-controls="panel-bienes" onclick="switchTab('bienes')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
+                    <i class="ph-bold ph-desktop-tower text-lg"></i>
+                    <span>5. Inventario y Bienes</span>
                     <span id="badge-assets-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
                 </button>
-                <button type="button" id="tab-btn-materiales" role="tab" aria-selected="false" onclick="switchTab('materiales')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-bricks text-lg"></i><span>6. Materiales</span>
+                <button type="button" id="tab-btn-materiales" role="tab" aria-selected="false" aria-controls="panel-materiales" onclick="switchTab('materiales')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
+                    <i class="ph-bold ph-bricks text-lg"></i>
+                    <span>6. Ingresos de Material</span>
                     <span id="badge-materials-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
                 </button>
-                <button type="button" id="tab-btn-recibos" role="tab" aria-selected="false" onclick="switchTab('recibos')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
-                    <i class="ph-bold ph-receipt text-lg"></i><span>7. Recibos de Egreso</span>
+                <button type="button" id="tab-btn-recibos" role="tab" aria-selected="false" aria-controls="panel-recibos" onclick="switchTab('recibos')" class="tab-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap">
+                    <i class="ph-bold ph-receipt text-lg"></i>
+                    <span>7. Recibos de Egreso</span>
                     <span id="badge-receipts-count" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
                 </button>
                 <span class="tab-indicator" aria-hidden="true"></span>
@@ -112,125 +149,181 @@
         </div>
     </div>
 
+    <!-- Contenido Principal -->
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <!-- 1. DASHBOARD -->
-        <section id="panel-dashboard" class="tab-panel space-y-6">
-            <div class="bg-gradient-to-br from-slate-900 via-brand-900 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg space-y-5">
+        <!-- PESTAÑA 1: DASHBOARD -->
+        <section id="panel-dashboard" role="tabpanel" aria-labelledby="tab-btn-dashboard" class="tab-panel space-y-6">
+            <div class="bg-gradient-to-br from-slate-900 via-brand-900 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg border border-brand-800/50 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 class="text-lg sm:text-xl font-extrabold">Resumen Ejecutivo de Saldos</h2>
-                        <p class="text-xs text-brand-200 mt-0.5">Efectivo libre (Caja/Banco) y disponibilidad por fondo.</p>
+                        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                            <i class="ph-duotone ph-chart-pie-slice text-brand-300 text-2xl"></i>
+                            <span>Resumen Ejecutivo de Saldos</span>
+                        </h2>
+                        <p class="text-xs text-brand-200 mt-0.5">Efectivo libre (Caja/Banco) y disponibilidad independiente por fondo asignado.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="addFundPrompt()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15">
-                            <i class="ph-bold ph-folder-plus text-emerald-300"></i><span>+ Nuevo Fondo</span>
+                        <button type="button" onclick="switchTab('nuevo')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-brand-500 hover:bg-brand-400 text-white shadow-sm transition-colors">
+                            <i class="ph-bold ph-plus-circle text-base"></i>
+                            <span>Registrar Nuevo Movimiento</span>
                         </button>
-                        <button type="button" onclick="switchTab('nuevo')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-brand-500 hover:bg-brand-400">
-                            <i class="ph-bold ph-plus-circle"></i><span>Registrar Nuevo Movimiento</span>
+                        <button type="button" onclick="switchTab('recibos')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors">
+                            <i class="ph-bold ph-receipt text-sm text-emerald-300"></i>
+                            <span>Crear Recibo de Egreso</span>
                         </button>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="bg-white/10 border border-white/15 rounded-xl p-4">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-200 block">Caja Chica (Libre)</span>
-                        <span id="card-saldo-caja" class="text-xl font-extrabold block mt-1">L. 0.00</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-200 block">Caja Chica (Libre)</span>
+                            <span id="card-saldo-caja" class="text-lg sm:text-xl font-extrabold text-white tracking-tight block mt-0.5">L. 0.00</span>
+                        </div>
+                        <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+                            <i class="ph-duotone ph-coins text-lg"></i>
+                        </div>
                     </div>
-                    <div class="bg-white/10 border border-white/15 rounded-xl p-4">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200 block">Bancos (Libre)</span>
-                        <span id="card-saldo-banco" class="text-xl font-extrabold block mt-1">L. 0.00</span>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200 block">Bancos (Libre)</span>
+                            <span id="card-saldo-banco" class="text-lg sm:text-xl font-extrabold text-white tracking-tight block mt-0.5">L. 0.00</span>
+                        </div>
+                        <div class="w-9 h-9 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
+                            <i class="ph-duotone ph-bank text-lg"></i>
+                        </div>
                     </div>
-                    <div class="bg-emerald-500/25 border border-emerald-400/40 rounded-xl p-4">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">Total Consolidado</span>
-                        <span id="card-saldo-total" class="text-xl font-extrabold block mt-1">L. 0.00</span>
+                    <div class="bg-gradient-to-br from-emerald-500/30 to-teal-600/30 backdrop-blur-md border border-emerald-400/40 rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">Total Recibos Emitidos</span>
+                            <span id="dash-total-recibos" class="text-lg sm:text-xl font-extrabold text-white tracking-tight block mt-0.5">L. 0</span>
+                        </div>
+                        <div class="w-9 h-9 rounded-lg bg-emerald-500/30 border border-emerald-400/40 flex items-center justify-center text-emerald-200 shrink-0">
+                            <i class="ph-duotone ph-receipt text-lg"></i>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                    <h3 class="text-base font-bold text-slate-900">Últimos Movimientos</h3>
-                    <button type="button" onclick="switchTab('historial')" class="text-xs font-bold text-brand-600 hover:text-brand-800">Ver todo →</button>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Flujo del Mes Actual</h3>
+                            <p id="dash-current-month-label" class="text-xs font-semibold uppercase tracking-wider text-brand-600 mt-0.5">MES ACTUAL</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                            <i class="ph-duotone ph-calendar-check text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between text-xs font-bold text-emerald-800">
+                        <span>INGRESOS DEL MES</span>
+                        <span id="dash-month-ingresos" class="text-sm font-extrabold">L. 0.00</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-100 flex items-center justify-between text-xs font-bold text-rose-800">
+                        <span>EGRESOS DEL MES</span>
+                        <span id="dash-month-egresos" class="text-sm font-extrabold">L. 0.00</span>
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-100 text-[10px] font-extrabold uppercase text-slate-500">
-                                <th class="py-2.5 px-4">Fecha</th>
-                                <th class="py-2.5 px-4">Cuenta / Fondo</th>
-                                <th class="py-2.5 px-4">Observación</th>
-                                <th class="py-2.5 px-4 text-right">Valor</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dash-recent-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-                    </table>
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Últimos Movimientos Registrados</h3>
+                            <p class="text-xs text-slate-500">Vista rápida de las operaciones guardadas en este navegador.</p>
+                        </div>
+                        <button type="button" onclick="switchTab('historial')" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-800">
+                            <span>Ver todo el historial</span>
+                            <i class="ph-bold ph-arrow-right"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                    <th class="py-2.5 px-4">Fecha</th>
+                                    <th class="py-2.5 px-4">Cuenta</th>
+                                    <th class="py-2.5 px-4">Observación</th>
+                                    <th class="py-2.5 px-4 text-right">Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-recent-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- 2. NUEVO MOVIMIENTO -->
-        <section id="panel-nuevo" class="tab-panel hidden">
+        <!-- PESTAÑA 2: NUEVO MOVIMIENTO -->
+        <section id="panel-nuevo" role="tabpanel" aria-labelledby="tab-btn-nuevo" class="tab-panel hidden">
             <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200">
-                    <h2 class="text-lg font-bold text-slate-900">Registrar Nuevo Movimiento</h2>
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+                    <i class="ph-duotone ph-note-pencil text-2xl text-brand-600"></i>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Registrar Nuevo Movimiento</h2>
+                        <p class="text-xs text-slate-500">Los textos se guardan automáticamente en MAYÚSCULAS.</p>
+                    </div>
                 </div>
-                <form id="movement-form" class="p-6 space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <form id="movement-form" class="p-6 space-y-5" novalidate>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div>
-                            <label for="input-fecha" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha</label>
-                            <input type="date" id="input-fecha" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold">
+                            <label for="input-fecha" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Fecha *</label>
+                            <input type="date" id="input-fecha" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800">
                         </div>
                         <div>
-                            <label for="input-movimiento" class="block text-xs font-bold uppercase text-slate-700 mb-1">Tipo</label>
-                            <select id="input-movimiento" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold bg-white">
+                            <label for="input-movimiento" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Movimiento *</label>
+                            <select id="input-movimiento" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-white">
                                 <option value="INGRESO">INGRESO (+)</option>
                                 <option value="EGRESO">EGRESO (-)</option>
                             </select>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div>
-                            <label for="input-cuenta" class="block text-xs font-bold uppercase text-slate-700 mb-1">Cuenta</label>
-                            <select id="input-cuenta" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold bg-white">
+                            <label for="input-cuenta" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Cuenta / Vía *</label>
+                            <select id="input-cuenta" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-white">
                                 <option value="CAJA CHICA">CAJA CHICA</option>
                                 <option value="BANCO">BANCO</option>
                             </select>
                         </div>
                         <div>
-                            <label for="input-fondo" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fondo</label>
-                            <select id="input-fondo" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold bg-white"></select>
+                            <label for="input-valor" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Valor L. *</label>
+                            <input type="text" id="input-valor" inputmode="decimal" placeholder="0.00" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-right text-base font-extrabold text-slate-900">
                         </div>
                     </div>
                     <div>
-                        <label for="input-valor" class="block text-xs font-bold uppercase text-slate-700 mb-1">Valor (L.)</label>
-                        <input type="number" id="input-valor" step="0.01" min="0.01" required placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-extrabold text-right">
-                    </div>
-                    <div>
-                        <label for="input-observacion" class="block text-xs font-bold uppercase text-slate-700 mb-1">Observación</label>
-                        <textarea id="input-observacion" rows="2" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold"></textarea>
+                        <label for="input-observacion" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Observación / Detalle *</label>
+                        <textarea id="input-observacion" rows="3" required placeholder="DETALLE DEL MOVIMIENTO..." class="force-uppercase w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-800"></textarea>
                     </div>
                     <div class="flex justify-end">
-                        <button type="submit" class="px-6 py-3 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-700">Guardar Movimiento</button>
+                        <button type="submit" class="px-6 py-3 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm">
+                            Guardar Movimiento
+                        </button>
                     </div>
                 </form>
             </div>
         </section>
 
-        <!-- 3. HISTORIAL -->
-        <section id="panel-historial" class="tab-panel hidden">
+        <!-- PESTAÑA 3: HISTORIAL DE MOVIMIENTOS -->
+        <section id="panel-historial" role="tabpanel" aria-labelledby="tab-btn-historial" class="tab-panel hidden">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-slate-900">Historial de Movimientos</h2>
-                    <button type="button" onclick="exportMovementsPDF()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700">Exportar PDF</button>
+                <div class="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Historial de Movimientos</h2>
+                        <p class="text-xs text-slate-500">Ordenados de la fecha más reciente a la más antigua.</p>
+                    </div>
+                    <button type="button" onclick="exportMovementsPDF()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700">
+                        <i class="ph-bold ph-file-pdf text-base"></i>
+                        <span>Generar Reporte PDF</span>
+                    </button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-100 text-[11px] font-extrabold uppercase text-slate-600">
-                                <th class="py-3 px-4">Fecha</th>
-                                <th class="py-3 px-4">Tipo</th>
-                                <th class="py-3 px-4">Cuenta</th>
-                                <th class="py-3 px-4">Fondo</th>
-                                <th class="py-3 px-4 text-right">Valor</th>
-                                <th class="py-3 px-4">Observación</th>
+                            <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                                <th class="py-3.5 px-4">Fecha</th>
+                                <th class="py-3.5 px-4">Tipo</th>
+                                <th class="py-3.5 px-4">Cuenta</th>
+                                <th class="py-3.5 px-4">Observación</th>
+                                <th class="py-3.5 px-4 text-right">Valor</th>
+                                <th class="py-3.5 px-4 text-center">Acción</th>
                             </tr>
                         </thead>
                         <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -239,18 +332,24 @@
             </div>
         </section>
 
-        <!-- 4. RESÚMENES MENSUALES -->
-        <section id="panel-resumen" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                <h2 class="text-lg font-bold text-slate-900 mb-4">Resúmenes Mensuales</h2>
+        <!-- PESTAÑA 4: RESÚMENES MENSUALES -->
+        <section id="panel-resumen" role="tabpanel" aria-labelledby="tab-btn-resumen" class="tab-panel hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Resúmenes Mensuales</h2>
+                        <p class="text-xs text-slate-500">Consolidado mensual de ingresos y egresos registrados.</p>
+                    </div>
+                    <select id="summary-year" onchange="renderSummary()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800 bg-white"></select>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-800 text-white text-xs uppercase">
-                                <th class="py-2.5 px-4">Mes</th>
-                                <th class="py-2.5 px-4 text-right">Ingresos</th>
-                                <th class="py-2.5 px-4 text-right">Egresos</th>
-                                <th class="py-2.5 px-4 text-right">Neto</th>
+                                <th class="py-3 px-4">Mes</th>
+                                <th class="py-3 px-4 text-right">Ingresos</th>
+                                <th class="py-3 px-4 text-right">Egresos</th>
+                                <th class="py-3 px-4 text-right">Balance Neto</th>
                             </tr>
                         </thead>
                         <tbody id="summary-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
@@ -259,49 +358,121 @@
             </div>
         </section>
 
-        <!-- 5. INVENTARIO Y BIENES -->
-        <section id="panel-bienes" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <!-- PESTAÑA 5: INVENTARIO Y BIENES -->
+        <section id="panel-bienes" role="tabpanel" aria-labelledby="tab-btn-bienes" class="tab-panel hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                 <h2 class="text-lg font-bold text-slate-900">Inventario y Bienes</h2>
-                <form id="asset-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input type="text" id="asset-desc" required placeholder="DESCRIPCIÓN DEL BIEN" class="force-uppercase rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <input type="number" id="asset-val" required min="0" step="0.01" placeholder="VALOR L." class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <button type="submit" class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2">Agregar Bien</button>
-                </form>
-                <ul id="assets-list" class="divide-y divide-slate-100 text-sm"></ul>
+                <p class="text-xs text-slate-500 mt-1">Módulo listo para registrar altas y bajas de patrimonio institucional.</p>
             </div>
         </section>
 
-        <!-- 6. MATERIALES -->
-        <section id="panel-materiales" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <!-- PESTAÑA 6: INGRESOS DE MATERIAL -->
+        <section id="panel-materiales" role="tabpanel" aria-labelledby="tab-btn-materiales" class="tab-panel hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                 <h2 class="text-lg font-bold text-slate-900">Ingresos de Material</h2>
-                <form id="material-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input type="text" id="mat-desc" required placeholder="MATERIAL / DONANTE" class="force-uppercase rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <input type="number" id="mat-val" required min="0" step="0.01" placeholder="VALORIZADO L." class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <button type="submit" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold px-4 py-2">Registrar Material</button>
-                </form>
-                <ul id="materials-list" class="divide-y divide-slate-100 text-sm"></ul>
+                <p class="text-xs text-slate-500 mt-1">Módulo listo para registrar aportaciones en especie valorizadas.</p>
             </div>
         </section>
 
-        <!-- 7. RECIBOS DE EGRESO -->
-        <section id="panel-recibos" class="tab-panel hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-slate-900">Recibos de Egreso (FDPO)</h2>
-                    <span id="rec-next-code" class="px-3 py-1 rounded-lg bg-brand-50 text-brand-800 text-xs font-extrabold">RE001</span>
-                </div>
-                <form id="receipt-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input type="text" id="rec-ben" required placeholder="NOMBRE DE BENEFICIARIO" class="force-uppercase rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <input type="text" id="rec-dni" required maxlength="15" placeholder="0000-0000-00000" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <input type="number" id="rec-monto" required min="1" step="1" placeholder="MONTO ENTERO L." class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <input type="text" id="rec-concepto" required placeholder="POR CONCEPTO DE" class="force-uppercase rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <div class="sm:col-span-2 flex justify-end">
-                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Guardar y Descargar PDF</button>
+        <!-- PESTAÑA 7: RECIBOS DE EGRESO -->
+        <section id="panel-recibos" role="tabpanel" aria-labelledby="tab-btn-recibos" class="tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <div>
+                            <h2 id="rec-form-title" class="text-base font-bold text-slate-900">Crear Recibo de Egreso</h2>
+                            <p class="text-[11px] text-slate-500">FUNDACION DON PECO ORTEGA • Mayúsculas automáticas</p>
+                        </div>
+                        <span id="rec-edit-badge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">EDITANDO</span>
                     </div>
-                </form>
-                <ul id="receipts-list" class="divide-y divide-slate-100 text-sm"></ul>
+                    <form id="receipt-form" class="p-5 space-y-4" novalidate>
+                        <input type="hidden" id="rec-edit-id" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="rec-fecha" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha *</label>
+                                <input type="date" id="rec-fecha" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800">
+                            </div>
+                            <div>
+                                <label for="rec-numero" class="block text-xs font-bold uppercase text-slate-700 mb-1">Número</label>
+                                <input type="text" id="rec-numero" readonly value="RE001" class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-extrabold text-brand-800">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="rec-monto" class="block text-xs font-bold uppercase text-slate-700 mb-1">Monto del Recibo *</label>
+                            <input type="text" id="rec-monto" inputmode="numeric" placeholder="L. 0" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-right text-base font-extrabold text-slate-900">
+                        </div>
+                        <div>
+                            <label for="rec-letras" class="block text-xs font-bold uppercase text-slate-700 mb-1">Valor en Letras</label>
+                            <textarea id="rec-letras" rows="2" readonly class="force-uppercase w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="rec-beneficiario" class="block text-xs font-bold uppercase text-slate-700 mb-1">Beneficiario *</label>
+                                <input type="text" id="rec-beneficiario" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
+                            </div>
+                            <div>
+                                <label for="rec-dni-beneficiario" class="block text-xs font-bold uppercase text-slate-700 mb-1">DNI Beneficiario *</label>
+                                <input type="text" id="rec-dni-beneficiario" maxlength="15" placeholder="0000-0000-00000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="rec-concepto" class="block text-xs font-bold uppercase text-slate-700 mb-1">Por Concepto de *</label>
+                            <textarea id="rec-concepto" rows="2" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="rec-tesoreria" class="block text-xs font-bold uppercase text-slate-700 mb-1">Tesorería *</label>
+                                <input type="text" id="rec-tesoreria" required class="force-uppercase w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
+                            </div>
+                            <div>
+                                <label for="rec-dni-tesoreria" class="block text-xs font-bold uppercase text-slate-700 mb-1">DNI Tesorería *</label>
+                                <input type="text" id="rec-dni-tesoreria" maxlength="15" placeholder="0000-0000-00000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+                            </div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="rec-toggle-opcionales" onchange="toggleReceiptOptionals()" class="w-4 h-4 rounded text-brand-600">
+                                <span class="text-xs font-bold uppercase text-slate-800">Datos Opcionales (Saldos)</span>
+                            </label>
+                            <div id="rec-opcionales-box" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <input type="text" id="rec-saldo-anterior" placeholder="Saldo anterior" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-bold">
+                                <input type="text" id="rec-abono-actual" placeholder="Abono actual" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-bold">
+                                <input type="text" id="rec-nuevo-saldo" placeholder="Nuevo saldo" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-extrabold bg-emerald-50">
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-brand-50/60 border border-brand-200 flex items-center justify-between gap-2">
+                            <span id="rec-logo-status" class="text-xs font-semibold text-slate-700">Logo opcional para PDF</span>
+                            <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 cursor-pointer">
+                                Subir Logo
+                                <input type="file" id="rec-logo-input" accept="image/*" class="hidden" onchange="handleReceiptLogoUpload(event)">
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-end gap-2">
+                            <button type="button" id="btn-cancel-rec-edit" onclick="cancelReceiptEdit()" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cancelar</button>
+                            <button type="submit" id="btn-submit-rec-text" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-700">Guardar y Descargar PDF</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 bg-slate-50/70">
+                        <h2 class="text-base font-bold text-slate-900">Historial de Recibos de Egreso</h2>
+                        <p class="text-xs text-slate-500">Haz clic en el número para descargar el PDF.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/80 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-600">
+                                    <th class="py-3 px-3.5">No.</th>
+                                    <th class="py-3 px-3.5">Fecha</th>
+                                    <th class="py-3 px-3.5">Beneficiario / Concepto</th>
+                                    <th class="py-3 px-3.5 text-right">Monto</th>
+                                    <th class="py-3 px-3.5 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="receipts-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </section>
     </main>
@@ -309,5 +480,573 @@
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
     <script>
-        const STORAGE_KEY = 'finanzas_fdpo_v1';
-        const DEFAULT_LOGO = 'data:image/jpeg;base64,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B4IIOMGgD81Pgd+0N43+G19b2s17NrXh1WAm026kLFU7mJzkoR2HQ9x3H6H/AA98YaF468KWfibw5eC6sLtcjjDRuOGRx2YHgj8eQQa/Nn9qHwZp/gT42a9oGkRiLTt0dzbRDpGkqB9g9gSQPYCvX/8AgnT4vvbXxvrPgqR2ewvrM30Sk8RzRlQSB7q3P+6KAPumiiqmq6hZ6Vplzqeo3CW1paxNNPM5wqIoJJJ9AAaALdFfFtl+2rdQeNNRF94WivPDTTkWRgcx3ccQ4BbcSrk9cfLjOM8V9QfCb4keGPid4aOveFriZ7eOXyZ4p4ykkMmASrDkdCDkEg+tAHZUUUUAFFFFABRRRQAUUUUAACilooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoooo
+        const MOVEMENTS_KEY = 'finanzas_fdpo_movimientos_v1';
+        const RECEIPTS_KEY = 'finanzas_fdpo_recibos_v1';
+        const LOGO_KEY = 'finanzas_fdpo_logo_v1';
+
+        let movements = [];
+        let receipts = [];
+        let currentTab = 'dashboard';
+
+        function getTodayISO() {
+            const d = new Date();
+            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        }
+
+        function formatDateDisplay(iso) {
+            if (!iso) return '';
+            const [y, m, d] = String(iso).split('-');
+            return y && m && d ? `${d}/${m}/${y}` : iso;
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, (s) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function parseAmount(val) {
+            const clean = String(val || '').replace(/[^0-9.]/g, '');
+            const n = parseFloat(clean);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function parseIntAmount(val) {
+            const clean = String(val || '').replace(/[^0-9]/g, '');
+            const n = parseInt(clean, 10);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function formatMoney(n) {
+            return 'L. ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatIntMoney(n) {
+            return 'L. ' + Math.round(Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            if (!box) return;
+            const palette = {
+                success: 'bg-emerald-700 text-white',
+                error: 'bg-rose-700 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold ${palette[type] || palette.info}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        function moveTabIndicator(btn) {
+            const indicator = document.querySelector('.tab-indicator');
+            if (!indicator || !btn) return;
+            indicator.style.width = `${btn.offsetWidth}px`;
+            indicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        }
+
+        function switchTab(tabName) {
+            currentTab = tabName;
+            const buttons = [...document.querySelectorAll('.tab-btn')];
+            const panels = [...document.querySelectorAll('.tab-panel')];
+
+            buttons.forEach((btn) => {
+                const active = btn.id === `tab-btn-${tabName}`;
+                btn.setAttribute('aria-selected', String(active));
+                btn.classList.toggle('bg-brand-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('shadow-sm', active);
+                btn.classList.toggle('text-slate-600', !active);
+                btn.classList.toggle('hover:bg-slate-100', !active);
+            });
+
+            panels.forEach((panel) => {
+                const target = panel.id === `panel-${tabName}`;
+                if (target) {
+                    panel.classList.remove('hidden');
+                    panel.classList.add('is-entering');
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => panel.classList.remove('is-entering'));
+                    });
+                } else {
+                    panel.classList.add('hidden');
+                    panel.classList.remove('is-entering');
+                }
+            });
+
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (activeBtn) moveTabIndicator(activeBtn);
+        }
+
+        function loadData() {
+            try {
+                movements = JSON.parse(localStorage.getItem(MOVEMENTS_KEY) || '[]');
+                receipts = JSON.parse(localStorage.getItem(RECEIPTS_KEY) || '[]');
+                if (!Array.isArray(movements)) movements = [];
+                if (!Array.isArray(receipts)) receipts = [];
+            } catch (_) {
+                movements = [];
+                receipts = [];
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(MOVEMENTS_KEY, JSON.stringify(movements));
+            localStorage.setItem(RECEIPTS_KEY, JSON.stringify(receipts));
+        }
+
+        function loadLogoUI() {
+            const src = localStorage.getItem(LOGO_KEY);
+            const img = document.getElementById('header-logo');
+            const fallback = document.getElementById('header-logo-fallback');
+            const status = document.getElementById('rec-logo-status');
+            if (src && img) {
+                img.src = src;
+                img.classList.remove('hidden');
+                if (fallback) fallback.classList.add('hidden');
+                if (status) status.textContent = 'Logo personalizado listo para PDF';
+            }
+        }
+
+        function handleReceiptLogoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result;
+                if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+                    localStorage.setItem(LOGO_KEY, dataUrl);
+                    loadLogoUI();
+                    showToast('Logo actualizado para los recibos PDF.', 'success');
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function numeroALetras(num) {
+            num = Math.floor(Math.abs(Number(num) || 0));
+            if (num === 0) return 'CERO LEMPIRAS EXACTOS';
+            const u = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'];
+            const esp = ['DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISÉIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE'];
+            const dec = ['', '', 'VEINTE', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
+            const cen = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
+            const grupo = (n) => {
+                if (!n) return '';
+                if (n === 100) return 'CIEN';
+                const c = Math.floor(n / 100);
+                const r = n % 100;
+                let out = c ? cen[c] + ' ' : '';
+                if (r >= 10 && r <= 19) out += esp[r - 10];
+                else if (r >= 20 && r <= 29) out += r === 20 ? 'VEINTE' : 'VEINTI' + u[r - 20];
+                else {
+                    const d = Math.floor(r / 10);
+                    const rem = r % 10;
+                    if (d) out += dec[d];
+                    if (d && rem) out += ' Y ';
+                    if (rem) out += u[rem];
+                }
+                return out.trim();
+            };
+            const m = Math.floor(num / 1000000);
+            const k = Math.floor((num % 1000000) / 1000);
+            const rem = num % 1000;
+            const parts = [];
+            if (m) parts.push(m === 1 ? 'UN MILLÓN' : `${grupo(m)} MILLONES`);
+            if (k) parts.push(k === 1 ? 'MIL' : `${grupo(k)} MIL`);
+            if (rem) parts.push(grupo(rem));
+            return `${parts.join(' ').trim()} ${num === 1 ? 'LEMPIRA EXACTO' : 'LEMPIRAS EXACTOS'}`;
+        }
+
+        function attachDNI(el) {
+            if (!el) return;
+            el.addEventListener('input', () => {
+                const digits = el.value.replace(/\D/g, '').slice(0, 13);
+                if (digits.length > 8) el.value = `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8)}`;
+                else if (digits.length > 4) el.value = `${digits.slice(0, 4)}-${digits.slice(4)}`;
+                else el.value = digits;
+            });
+        }
+
+        function getNextReceiptNumber() {
+            const max = receipts.reduce((acc, r) => {
+                const match = String(r.numero || '').match(/(\d+)$/);
+                return Math.max(acc, match ? parseInt(match[1], 10) : 0);
+            }, 0);
+            return 'RE' + String(max + 1).padStart(3, '0');
+        }
+
+        function toggleReceiptOptionals() {
+            const checked = document.getElementById('rec-toggle-opcionales')?.checked;
+            document.getElementById('rec-opcionales-box')?.classList.toggle('hidden', !checked);
+        }
+
+        function recalcOptionalBalance() {
+            const ant = parseIntAmount(document.getElementById('rec-saldo-anterior')?.value);
+            const abono = parseIntAmount(document.getElementById('rec-abono-actual')?.value);
+            const out = document.getElementById('rec-nuevo-saldo');
+            if (out) out.value = (ant || abono) ? formatIntMoney(Math.max(0, ant - abono)) : '';
+        }
+
+        function renderAll() {
+            document.getElementById('badge-count').textContent = movements.length;
+            document.getElementById('badge-receipts-count').textContent = receipts.length;
+
+            let caja = 0;
+            let banco = 0;
+            const nowYM = getTodayISO().slice(0, 7);
+            let mesIng = 0;
+            let mesEgr = 0;
+
+            movements.forEach((m) => {
+                const delta = m.tipo === 'INGRESO' ? m.valor : -m.valor;
+                if (m.cuenta === 'CAJA CHICA') caja += delta;
+                else banco += delta;
+                if (String(m.fecha || '').startsWith(nowYM)) {
+                    if (m.tipo === 'INGRESO') mesIng += m.valor;
+                    else mesEgr += m.valor;
+                }
+            });
+
+            const totalRecibos = receipts.reduce((acc, r) => acc + (Number(r.monto) || 0), 0);
+            document.getElementById('card-saldo-caja').textContent = formatMoney(caja);
+            document.getElementById('card-saldo-banco').textContent = formatMoney(banco);
+            document.getElementById('dash-total-recibos').textContent = formatIntMoney(totalRecibos);
+            document.getElementById('dash-current-month-label').textContent = nowYM;
+            document.getElementById('dash-month-ingresos').textContent = formatMoney(mesIng);
+            document.getElementById('dash-month-egresos').textContent = formatMoney(mesEgr);
+
+            const sortedMovs = [...movements].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+            const recentBody = document.getElementById('dash-recent-body');
+            recentBody.innerHTML = sortedMovs.slice(0, 5).map((m) => `
+                <tr>
+                    <td class="py-2.5 px-4 whitespace-nowrap text-xs font-semibold text-slate-600">${formatDateDisplay(m.fecha)}</td>
+                    <td class="py-2.5 px-4 whitespace-nowrap text-xs font-bold">${escapeHTML(m.cuenta)}</td>
+                    <td class="py-2.5 px-4 text-xs text-slate-700">${escapeHTML(m.observacion)}</td>
+                    <td class="py-2.5 px-4 whitespace-nowrap text-right font-extrabold ${m.tipo === 'INGRESO' ? 'text-emerald-700' : 'text-rose-700'}">${m.tipo === 'INGRESO' ? '+' : '-'}${formatMoney(m.valor)}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="4" class="py-6 text-center text-xs text-slate-400">Sin movimientos registrados.</td></tr>';
+
+            const histBody = document.getElementById('history-table-body');
+            histBody.innerHTML = sortedMovs.map((m) => `
+                <tr>
+                    <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold">${formatDateDisplay(m.fecha)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-xs font-bold ${m.tipo === 'INGRESO' ? 'text-emerald-700' : 'text-rose-700'}">${m.tipo}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold">${escapeHTML(m.cuenta)}</td>
+                    <td class="py-3 px-4 text-xs">${escapeHTML(m.observacion)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-extrabold">${formatMoney(m.valor)}</td>
+                    <td class="py-3 px-4 text-center"><button type="button" onclick="deleteMovement('${m.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Borrar</button></td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Sin registros.</td></tr>';
+
+            const recBody = document.getElementById('receipts-table-body');
+            const sortedRecs = [...receipts].sort((a, b) => String(b.numero).localeCompare(String(a.numero)));
+            recBody.innerHTML = sortedRecs.map((r) => `
+                <tr>
+                    <td class="py-3 px-3.5 whitespace-nowrap">
+                        <button type="button" onclick="generateReceiptPDF('${r.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 border border-brand-200 font-extrabold text-xs underline">${escapeHTML(r.numero)}</button>
+                    </td>
+                    <td class="py-3 px-3.5 whitespace-nowrap text-xs text-slate-600">${formatDateDisplay(r.fecha)}</td>
+                    <td class="py-3 px-3.5">
+                        <div class="font-bold text-slate-800">${escapeHTML(r.beneficiario)}</div>
+                        <div class="text-[11px] text-slate-500 truncate max-w-xs">${escapeHTML(r.concepto)}</div>
+                    </td>
+                    <td class="py-3 px-3.5 whitespace-nowrap text-right font-extrabold">${formatIntMoney(r.monto)}</td>
+                    <td class="py-3 px-3.5 whitespace-nowrap text-center space-x-1">
+                        <button type="button" onclick="editReceipt('${r.id}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">Editar</button>
+                        <button type="button" onclick="deleteReceipt('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Borrar</button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Sin recibos emitidos.</td></tr>';
+
+            if (!document.getElementById('rec-edit-id').value) {
+                document.getElementById('rec-numero').value = getNextReceiptNumber();
+            }
+            renderSummary();
+        }
+
+        function renderSummary() {
+            const yearSelect = document.getElementById('summary-year');
+            const years = new Set([getTodayISO().slice(0, 4)]);
+            movements.forEach((m) => m.fecha && years.add(String(m.fecha).slice(0, 4)));
+            const currentYear = yearSelect.value || getTodayISO().slice(0, 4);
+            yearSelect.innerHTML = [...years].sort().reverse().map((y) => `<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y}</option>`).join('');
+            const selectedYear = yearSelect.value;
+
+            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const body = document.getElementById('summary-table-body');
+            body.innerHTML = months.map((name, idx) => {
+                const prefix = `${selectedYear}-${String(idx + 1).padStart(2, '0')}`;
+                let ing = 0;
+                let egr = 0;
+                movements.filter((m) => String(m.fecha || '').startsWith(prefix)).forEach((m) => {
+                    if (m.tipo === 'INGRESO') ing += m.valor;
+                    else egr += m.valor;
+                });
+                return `
+                    <tr>
+                        <td class="py-2.5 px-4 font-bold">${name}</td>
+                        <td class="py-2.5 px-4 text-right text-emerald-700 font-semibold">${formatMoney(ing)}</td>
+                        <td class="py-2.5 px-4 text-right text-rose-700 font-semibold">${formatMoney(egr)}</td>
+                        <td class="py-2.5 px-4 text-right font-extrabold">${formatMoney(ing - egr)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function deleteMovement(id) {
+            movements = movements.filter((m) => m.id !== id);
+            saveData();
+            renderAll();
+            showToast('Movimiento eliminado.', 'info');
+        }
+
+        function editReceipt(id) {
+            const r = receipts.find((x) => x.id === id);
+            if (!r) return;
+            document.getElementById('rec-edit-id').value = r.id;
+            document.getElementById('rec-fecha').value = r.fecha;
+            document.getElementById('rec-numero').value = r.numero;
+            document.getElementById('rec-monto').value = formatIntMoney(r.monto);
+            document.getElementById('rec-letras').value = r.montoLetras || numeroALetras(r.monto);
+            document.getElementById('rec-beneficiario').value = r.beneficiario;
+            document.getElementById('rec-dni-beneficiario').value = r.dniBeneficiario;
+            document.getElementById('rec-concepto').value = r.concepto;
+            document.getElementById('rec-tesoreria').value = r.tesoreria;
+            document.getElementById('rec-dni-tesoreria').value = r.dniTesoreria;
+            document.getElementById('rec-toggle-opcionales').checked = Boolean(r.opcionalesActivo);
+            toggleReceiptOptionals();
+            document.getElementById('rec-saldo-anterior').value = r.saldoAnterior != null ? formatIntMoney(r.saldoAnterior) : '';
+            document.getElementById('rec-abono-actual').value = r.abonoActual != null ? formatIntMoney(r.abonoActual) : '';
+            document.getElementById('rec-nuevo-saldo').value = r.nuevoSaldo != null ? formatIntMoney(r.nuevoSaldo) : '';
+            document.getElementById('rec-edit-badge').classList.remove('hidden');
+            document.getElementById('btn-cancel-rec-edit').classList.remove('hidden');
+            document.getElementById('btn-submit-rec-text').textContent = 'Actualizar y Descargar PDF';
+            switchTab('recibos');
+        }
+
+        function cancelReceiptEdit() {
+            document.getElementById('receipt-form').reset();
+            document.getElementById('rec-edit-id').value = '';
+            document.getElementById('rec-fecha').value = getTodayISO();
+            document.getElementById('rec-numero').value = getNextReceiptNumber();
+            document.getElementById('rec-edit-badge').classList.add('hidden');
+            document.getElementById('btn-cancel-rec-edit').classList.add('hidden');
+            document.getElementById('btn-submit-rec-text').textContent = 'Guardar y Descargar PDF';
+            toggleReceiptOptionals();
+        }
+
+        function deleteReceipt(id) {
+            receipts = receipts.filter((r) => r.id !== id);
+            saveData();
+            renderAll();
+            showToast('Recibo eliminado.', 'info');
+        }
+
+        function generateReceiptPDF(id) {
+            const r = receipts.find((x) => x.id === id);
+            if (!r || !window.jspdf?.jsPDF) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+            doc.setDrawColor(12, 74, 110);
+            doc.setLineWidth(0.7);
+            doc.rect(12, 12, 192, 148);
+
+            const logo = localStorage.getItem(LOGO_KEY);
+            if (logo) {
+                const fmt = logo.includes('image/png') ? 'PNG' : 'JPEG';
+                try { doc.addImage(logo, fmt, 16, 16, 26, 26); } catch (_) {}
+            }
+
+            doc.setTextColor(12, 74, 110);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15);
+            doc.text('FUNDACION DON PECO ORTEGA', 118, 25, { align: 'center' });
+            doc.setFontSize(10);
+            doc.setTextColor(71, 85, 105);
+            doc.text('RECIBO DE EGRESO', 118, 32, { align: 'center' });
+
+            doc.line(12, 46, 204, 46);
+            doc.setTextColor(15, 23, 42);
+            doc.setFontSize(10);
+            doc.text(`Fecha [ ${formatDateDisplay(r.fecha)} ]`, 18, 54);
+            doc.text(`Recibo Numero [ ${r.numero} ]`, 198, 54, { align: 'right' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(11);
+            doc.text(`Yo ${r.beneficiario}  Con numero DNI [ ${r.dniBeneficiario} ]`, 18, 70);
+            doc.text('Recibí de [ FUNDACION DON PECO ORTEGA ]  La cantidad de;', 18, 80);
+            const letras = doc.splitTextToSize(`[ ${r.montoLetras} ] (${formatIntMoney(r.monto)})`, 180);
+            doc.setFont('helvetica', 'bold');
+            doc.text(letras, 18, 90);
+            doc.setFont('helvetica', 'normal');
+            doc.text('Por concepto de;', 18, 106);
+            doc.setFont('helvetica', 'bold');
+            doc.text(doc.splitTextToSize(`[ ${r.concepto} ]`, 180), 18, 114);
+
+            if (r.opcionalesActivo) {
+                doc.setFillColor(241, 245, 249);
+                doc.rect(18, 124, 180, 10, 'F');
+                doc.setFontSize(9);
+                doc.text(`SALDO ANT: ${formatIntMoney(r.saldoAnterior)}  |  ABONO: ${formatIntMoney(r.abonoActual)}  |  NUEVO SALDO: ${formatIntMoney(r.nuevoSaldo)}`, 22, 130.5);
+            }
+
+            doc.line(22, 146, 96, 146);
+            doc.line(120, 146, 194, 146);
+            doc.setFontSize(9.5);
+            doc.text(r.tesoreria, 59, 151, { align: 'center' });
+            doc.text(r.beneficiario, 157, 151, { align: 'center' });
+            doc.save(`Recibo_${r.numero}_FDPO.pdf`);
+        }
+
+        function exportMovementsPDF() {
+            if (!window.jspdf?.jsPDF) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(14);
+            doc.text('Reporte de Movimientos - Finanzas FDPO', 14, 18);
+            doc.autoTable({
+                startY: 25,
+                head: [['Fecha', 'Tipo', 'Cuenta', 'Observación', 'Valor']],
+                body: movements.map((m) => [formatDateDisplay(m.fecha), m.tipo, m.cuenta, m.observacion, formatMoney(m.valor)])
+            });
+            doc.save(`Movimientos_FDPO_${getTodayISO()}.pdf`);
+        }
+
+        function exportBackupJSON() {
+            const payload = { exportedAt: new Date().toISOString(), movements, receipts, logo: localStorage.getItem(LOGO_KEY) || null };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Respaldo_Finanzas_FDPO_${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado.', 'success');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(String(e.target?.result || '{}'));
+                    if (Array.isArray(data.movements)) movements = data.movements;
+                    if (Array.isArray(data.receipts)) receipts = data.receipts;
+                    if (typeof data.logo === 'string' && data.logo.startsWith('data:image/')) {
+                        localStorage.setItem(LOGO_KEY, data.logo);
+                    }
+                    saveData();
+                    loadLogoUI();
+                    renderAll();
+                    showToast('Respaldo restaurado correctamente.', 'success');
+                } catch (_) {
+                    showToast('Archivo JSON inválido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            loadLogoUI();
+
+            document.getElementById('input-fecha').value = getTodayISO();
+            document.getElementById('rec-fecha').value = getTodayISO();
+            document.getElementById('rec-numero').value = getNextReceiptNumber();
+
+            attachDNI(document.getElementById('rec-dni-beneficiario'));
+            attachDNI(document.getElementById('rec-dni-tesoreria'));
+
+            ['input-observacion', 'rec-beneficiario', 'rec-concepto', 'rec-tesoreria'].forEach((id) => {
+                const el = document.getElementById(id);
+                el?.addEventListener('input', () => { el.value = el.value.toUpperCase(); });
+            });
+
+            const recMonto = document.getElementById('rec-monto');
+            recMonto.addEventListener('input', () => {
+                const n = parseIntAmount(recMonto.value);
+                recMonto.value = n ? formatIntMoney(n) : '';
+                document.getElementById('rec-letras').value = n ? numeroALetras(n) : '';
+            });
+
+            document.getElementById('rec-saldo-anterior').addEventListener('input', recalcOptionalBalance);
+            document.getElementById('rec-abono-actual').addEventListener('input', recalcOptionalBalance);
+
+            document.getElementById('movement-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const fecha = document.getElementById('input-fecha').value;
+                const tipo = document.getElementById('input-movimiento').value;
+                const cuenta = document.getElementById('input-cuenta').value;
+                const valor = parseAmount(document.getElementById('input-valor').value);
+                const observacion = document.getElementById('input-observacion').value.trim().toUpperCase();
+                if (!fecha || valor <= 0 || !observacion) return showToast('Completa fecha, valor y observación.', 'error');
+                movements.push({ id: 'MOV-' + Date.now(), fecha, tipo, cuenta, valor, observacion });
+                saveData();
+                e.target.reset();
+                document.getElementById('input-fecha').value = getTodayISO();
+                renderAll();
+                showToast('Movimiento guardado.', 'success');
+                switchTab('historial');
+            });
+
+            document.getElementById('receipt-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const editId = document.getElementById('rec-edit-id').value.trim();
+                const fecha = document.getElementById('rec-fecha').value;
+                const numero = document.getElementById('rec-numero').value.trim().toUpperCase();
+                const monto = parseIntAmount(document.getElementById('rec-monto').value);
+                const montoLetras = numeroALetras(monto);
+                const beneficiario = document.getElementById('rec-beneficiario').value.trim().toUpperCase();
+                const dniBeneficiario = document.getElementById('rec-dni-beneficiario').value.trim();
+                const concepto = document.getElementById('rec-concepto').value.trim().toUpperCase();
+                const tesoreria = document.getElementById('rec-tesoreria').value.trim().toUpperCase();
+                const dniTesoreria = document.getElementById('rec-dni-tesoreria').value.trim();
+                const opcionalesActivo = document.getElementById('rec-toggle-opcionales').checked;
+                const saldoAnterior = opcionalesActivo ? parseIntAmount(document.getElementById('rec-saldo-anterior').value) : null;
+                const abonoActual = opcionalesActivo ? parseIntAmount(document.getElementById('rec-abono-actual').value) : null;
+                const nuevoSaldo = opcionalesActivo ? parseIntAmount(document.getElementById('rec-nuevo-saldo').value) : null;
+
+                if (!fecha || monto <= 0 || !beneficiario || dniBeneficiario.length < 15 || !concepto || !tesoreria || dniTesoreria.length < 15) {
+                    return showToast('Verifica todos los campos obligatorios y DNIs (0000-0000-00000).', 'error');
+                }
+
+                const record = {
+                    id: editId || ('REC-' + Date.now()),
+                    fecha, numero, monto, montoLetras,
+                    beneficiario, dniBeneficiario, concepto,
+                    tesoreria, dniTesoreria,
+                    opcionalesActivo, saldoAnterior, abonoActual, nuevoSaldo
+                };
+
+                if (editId) {
+                    const idx = receipts.findIndex((r) => r.id === editId);
+                    if (idx !== -1) receipts[idx] = record;
+                } else {
+                    receipts.push(record);
+                }
+
+                saveData();
+                cancelReceiptEdit();
+                renderAll();
+                generateReceiptPDF(record.id);
+                showToast(`Recibo ${numero} guardado y descargado.`, 'success');
+            });
+
+            renderAll();
+            switchTab('dashboard');
+        });
+
+        window.addEventListener('resize', () => {
+            const btn = document.getElementById(`tab-btn-${currentTab}`);
+            if (btn) moveTabIndicator(btn);
+        });
+    </script>
+</body>
+</html>
